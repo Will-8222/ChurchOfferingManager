@@ -1,0 +1,87 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Offering Dashboard</h1>
+            <p class="text-muted mb-0">Church Offering Manager</p>
+        </div>
+        <div>
+            <span class="badge bg-primary fs-6">@DateTime.Now.Year</span>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Sunday Offerings</p>
+                    <h3 class="fw-bold">$0.00</h3>
+                    <small class="text-muted">Sunday AM + Sunday PM</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Wednesday Missions</p>
+                    <h3 class="fw-bold text-success">$0.00</h3>
+                    <small class="text-muted">Wednesday offerings</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Loan / Principal</p>
+                    <h3 class="fw-bold text-warning">$0.00</h3>
+                    <small class="text-muted">Loan offerings</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">School Offering</p>
+                    <h3 class="fw-bold text-primary">$0.00</h3>
+                    <small class="text-muted">School contributions</small>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body">
+            <h4 class="fw-bold mb-3">Quick Actions</h4>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" disabled>
+                    Enter Offering
+                </button>
+
+                <button class="btn btn-outline-secondary" disabled>
+                    Monthly Reports
+                </button>
+
+                <button class="btn btn-outline-secondary" disabled>
+                    Annual Summary
+                </button>
+            </div>
+
+            <p class="text-muted mt-3 mb-0">
+                Dashboard totals will appear here once offering records are entered.
+            </p>
+        </div>
+    </div>
+
+</div>
