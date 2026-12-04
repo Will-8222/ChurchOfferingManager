@@ -1,0 +1,139 @@
+﻿@page
+@model ChurchOfferingManager.Pages.AnnualSummaryModel
+
+@{
+    ViewData["Title"] = "Annual Summary";
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Annual Summary</h2>
+            <p class="text-muted mb-0">Yearly offering totals by category</p>
+        </div>
+
+        <a asp-page="/Index" class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="get">
+                <div class="col-md-8">
+                    <label class="form-label">Select Year</label>
+                    <select name="Year"
+                            class="form-select"
+                            onchange="this.form.submit()">
+
+                        @foreach (var year in Model.AvailableYears)
+                        {
+                            <option value="@year"
+                                    selected="@(Model.Year == year)">
+                                @year
+                            </option>
+                        }
+
+                    </select>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <h3 class="fw-bold mb-3">@Model.Year Summary</h3>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th>Month</th>
+                        <th class="text-end">Normal Offerings</th>
+                        <th class="text-end">Missions</th>
+                        <th class="text-end">School</th>
+                        <th class="text-end">Principal</th>
+                        <th class="text-end">All Offerings</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var row in Model.MonthlyRows)
+                    {
+                        <tr>
+                            <td>@row.MonthName</td>
+                            <td class="text-end">@row.NormalOfferings.ToString("C")</td>
+                            <td class="text-end">@row.Missions.ToString("C")</td>
+                            <td class="text-end">@row.School.ToString("C")</td>
+                            <td class="text-end">@row.Principal.ToString("C")</td>
+                            <td class="text-end fw-bold">@row.MonthlyTotal.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td>Yearly Total</td>
+                        <td class="text-end">@Model.NormalOfferingTotal.ToString("C")</td>
+                        <td class="text-end">@Model.MissionTotal.ToString("C")</td>
+                        <td class="text-end">@Model.SchoolTotal.ToString("C")</td>
+                        <td class="text-end">@Model.PrincipalTotal.ToString("C")</td>
+                        <td class="text-end">@Model.AllOfferingsTotal.ToString("C")</td>
+                    </tr>
+                </tfoot>
+
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Normal Offerings</p>
+                    <h4 class="fw-bold">@Model.NormalOfferingTotal.ToString("C")</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Missions</p>
+                    <h4 class="fw-bold text-success">@Model.MissionTotal.ToString("C")</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">School</p>
+                    <h4 class="fw-bold text-primary">@Model.SchoolTotal.ToString("C")</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Principal</p>
+                    <h4 class="fw-bold text-warning">@Model.PrincipalTotal.ToString("C")</h4>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">All Offerings</p>
+                    <h4 class="fw-bold text-success">@Model.AllOfferingsTotal.ToString("C")</h4>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,135 @@
+﻿@page
+@model ChurchOfferingManager.Pages.MonthlyReportsModel
+
+@{
+    ViewData["Title"] = "Monthly Reports";
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Monthly Reports</h2>
+            <p class="text-muted mb-0">Offering breakdown by week and category</p>
+        </div>
+
+        <a asp-page="/Index" class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3 align-items-end">
+
+                <div class="col-md-6">
+                    <label class="form-label">Month</label>
+                    <select name="Month"
+                            class="form-select"
+                            onchange="this.form.submit()">
+                        @for (int month = 1; month <= 12; month++)
+                        {
+                            <option value="@month"
+                                    selected="@(Model.Month == month)">
+                                @(System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.GetMonthName(month))
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Year</label>
+                    <input type="number"
+                           name="Year"
+                           value="@Model.Year"
+                           class="form-control"
+                           min="2000"
+                           max="2100"
+                           onchange="this.form.submit()" />
+                </div>
+
+            </form>
+        </div>
+    </div>
+
+    <h3 class="fw-bold mb-3">@Model.MonthName</h3>
+
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th>Week</th>
+                        <th class="text-end">Sunday AM</th>
+                        <th class="text-end">Sunday PM</th>
+                        <th class="text-end">Sunday Total</th>
+                        <th class="text-end">Wednesday</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @foreach (var row in Model.WeeklyRows)
+                    {
+                        <tr>
+                            <td>Week @row.WeekNumber</td>
+                            <td class="text-end">@row.SundayMorning.ToString("C")</td>
+                            <td class="text-end">@row.SundayNight.ToString("C")</td>
+                            <td class="text-end fw-bold">@row.SundayTotal.ToString("C")</td>
+                            <td class="text-end">@row.Wednesday.ToString("C")</td>
+                        </tr>
+                    }
+                </tbody>
+
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td>Monthly Total</td>
+                        <td class="text-end">@Model.SundayMorningTotal.ToString("C")</td>
+                        <td class="text-end">@Model.SundayNightTotal.ToString("C")</td>
+                        <td class="text-end">@Model.SundayTotal.ToString("C")</td>
+                        <td class="text-end">@Model.WednesdayTotal.ToString("C")</td>
+                    </tr>
+                </tfoot>
+
+            </table>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Loan / Principal</p>
+                    <h3 class="fw-bold text-warning">
+                        @Model.LoanTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">School Offering</p>
+                    <h3 class="fw-bold text-primary">
+                        @Model.SchoolTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Monthly Grand Total</p>
+                    <h3 class="fw-bold text-success">
+                        @Model.MonthlyGrandTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>

@@ -1,0 +1,29 @@
+﻿@page
+@model ChurchOfferingManager.Pages.BackupModel
+
+@{
+    ViewData["Title"] = "Database Backup";
+}
+
+<div class="container mt-4">
+    <h1>Database Backup</h1>
+    <p class="text-muted">
+        Download a copy of your church offering records.
+    </p>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5>Download Database Backup</h5>
+
+            <p>
+                This will download a complete copy of your offering
+                database that can be saved somewhere safe.
+            </p>
+
+            <a asp-page-handler="Download"
+               class="btn btn-primary">
+                Download Backup
+            </a>
+        </div>
+    </div>
+</div>

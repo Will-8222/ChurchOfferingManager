@@ -1,0 +1,117 @@
+﻿@page
+@model ChurchOfferingManager.Pages.OfferingHistoryModel
+
+@{
+    ViewData["Title"] = "Offering History";
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Offering History</h2>
+
+        <a asp-page="/EnterOffering" class="btn btn-primary">
+            Enter Offering
+        </a>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success">
+            @TempData["SuccessMessage"]
+        </div>
+    }
+
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger">
+            @TempData["ErrorMessage"]
+        </div>
+    }
+
+    @if (Model.Entries.Count == 0)
+    {
+        <div class="alert alert-info">
+            No offering records have been entered yet.
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0">
+
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Date</th>
+                            <th>Offering Type</th>
+                            <th>Week</th>
+                            <th class="text-end">Amount</th>
+                            <th>Notes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var entry in Model.Entries)
+                        {
+                            <tr>
+                                <td>@entry.OfferingDate.ToString("MM/dd/yyyy")</td>
+
+                                <td>
+                                    @(entry.OfferingType switch
+                                    {
+                                        "SundayMorning" => "Sunday Morning",
+                                        "SundayNight" => "Sunday Night",
+                                        "Wednesday" => "Wednesday Missions",
+                                        "Loan" => "Loan / Principal",
+                                        "School" => "School Offering",
+                                        _ => entry.OfferingType
+                                    })
+                                </td>
+
+                                <td>@(entry.WeekNumber?.ToString() ?? "—")</td>
+
+                                <td class="text-end">@entry.Amount.ToString("C")</td>
+
+                                <td>@entry.Notes</td>
+
+                                <td>
+                                    <div class="d-flex gap-2">
+                                        <a asp-page="/EditOffering"
+                                           asp-route-id="@entry.Id"
+                                           class="btn btn-sm btn-outline-primary">
+                                            Edit
+                                        </a>
+
+                                        <form method="post"
+                                              asp-page-handler="Delete"
+                                              asp-route-id="@entry.Id"
+                                              onsubmit="return confirm('Are you sure you want to delete this offering?');">
+
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-outline-danger">
+                                                Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+        <p class="text-muted mt-2">
+            Total records: @Model.Entries.Count
+        </p>
+    }
+
+    <a asp-page="/Index"
+       class="btn btn-outline-secondary mt-3">
+        Back to Dashboard
+    </a>
+
+</div>

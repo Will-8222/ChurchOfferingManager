@@ -1,58 +1,181 @@
-﻿@page
+﻿
+@page
 @model IndexModel
+
 @{
     ViewData["Title"] = "Dashboard";
+
+    var grandTotal = Model.SundayTotal
+                   + Model.WednesdayTotal
+                   + Model.LoanTotal
+                   + Model.SchoolTotal;
+
+    var sundayPercent = grandTotal > 0 ? Model.SundayTotal / grandTotal * 100 : 0;
+    var wednesdayPercent = grandTotal > 0 ? Model.WednesdayTotal / grandTotal * 100 : 0;
+    var loanPercent = grandTotal > 0 ? Model.LoanTotal / grandTotal * 100 : 0;
+    var schoolPercent = grandTotal > 0 ? Model.SchoolTotal / grandTotal * 100 : 0;
 }
 
 <div class="container-fluid py-4">
 
+    <!-- Dashboard Heading -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h1 class="fw-bold mb-1">Offering Dashboard</h1>
-            <p class="text-muted mb-0">Church Offering Manager</p>
+            <p class="text-muted mb-0">
+                Church financial overview and offering management
+            </p>
         </div>
-        <div>
-            <span class="badge bg-primary fs-6">@DateTime.Now.Year</span>
+
+        <span class="badge bg-primary fs-6 px-3 py-2">
+            @Model.CurrentYear
+        </span>
+    </div>
+
+    <!-- Annual Total -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4 bg-dark text-white">
+        <div class="card-body p-4">
+            <p class="text-white-50 mb-2">
+                Total Offerings This Year
+            </p>
+
+            <h1 class="display-5 fw-bold mb-1">
+                @grandTotal.ToString("C")
+            </h1>
+
+            <p class="text-white-50 mb-0">
+                Combined contributions across all offering categories
+            </p>
         </div>
     </div>
 
-    <div class="row g-3 mb-4">
+    <!-- Church Sign Board -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
 
-        <div class="col-md-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-1">Sunday Offerings</p>
-                    <h3 class="fw-bold">$0.00</h3>
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h3 class="fw-bold mb-1">Church Sign Board</h3>
+                    <p class="text-muted mb-0">
+                        Figures for manually updating the church sign
+                    </p>
+                </div>
+                <span class="badge bg-success fs-6">Sign Figures</span>
+            </div>
+
+            <div class="row g-3">
+
+                <div class="col-6">
+                    <div class="p-4 rounded-3 bg-light h-100">
+                        <p class="text-muted fw-semibold mb-1">
+                            OFFERING THIS SUNDAY
+                        </p>
+                        <h2 class="fw-bold text-success mb-1">
+                            @Model.SundayThisSundayTotal.ToString("C")
+                        </h2>
+                        <small class="text-muted">
+                            @Model.SignSundayDate.ToString("MMMM d, yyyy")
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <div class="p-4 rounded-3 bg-light h-100">
+                        <p class="text-muted fw-semibold mb-1">
+                            MONTHLY TOTAL
+                        </p>
+                        <h2 class="fw-bold mb-1">
+                            @Model.SundayMonthlyTotal.ToString("C")
+                        </h2>
+                        <small class="text-muted">
+                            Sunday offerings only — @Model.CurrentMonthName
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <div class="p-4 rounded-3 bg-light h-100">
+                        <p class="text-muted fw-semibold mb-1">
+                            CHURCH PRINCIPAL — MONTHLY
+                        </p>
+                        <h2 class="fw-bold text-warning mb-1">
+                            @Model.LoanMonthlyTotal.ToString("C")
+                        </h2>
+                        <small class="text-muted">
+                            @Model.CurrentMonthName
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-6">
+                    <div class="p-4 rounded-3 bg-light h-100">
+                        <p class="text-muted fw-semibold mb-1">
+                            CHURCH PRINCIPAL — YEARLY
+                        </p>
+                        <h2 class="fw-bold text-primary mb-1">
+                            @Model.LoanYearlyTotal.ToString("C")
+                        </h2>
+                        <small class="text-muted">
+                            @Model.CurrentYear
+                        </small>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Totals -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 class="fw-bold mb-0">Offering Breakdown</h4>
+        <span class="text-muted small">Calendar Year @Model.CurrentYear</span>
+    </div>
+
+    <div class="row g-3 mb-5">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-primary border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-2">Sunday Offerings (Yearly)</p>
+                    <h3 class="fw-bold mb-2">
+                        @Model.SundayTotal.ToString("C")
+                    </h3>
                     <small class="text-muted">Sunday AM + Sunday PM</small>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-1">Wednesday Missions</p>
-                    <h3 class="fw-bold text-success">$0.00</h3>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-success border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-2">Wednesday Mission Offerings (Yearly)</p>
+                    <h3 class="fw-bold text-success mb-2">
+                        @Model.WednesdayTotal.ToString("C")
+                    </h3>
                     <small class="text-muted">Wednesday offerings</small>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-1">Loan / Principal</p>
-                    <h3 class="fw-bold text-warning">$0.00</h3>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-warning border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-2">Loan / Principal (Yearly)</p>
+                    <h3 class="fw-bold text-warning mb-2">
+                        @Model.LoanTotal.ToString("C")
+                    </h3>
                     <small class="text-muted">Loan offerings</small>
                 </div>
             </div>
         </div>
 
-        <div class="col-md-6 col-xl-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <p class="text-muted mb-1">School Offering</p>
-                    <h3 class="fw-bold text-primary">$0.00</h3>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-info border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-2">School Offering (Yearly)</p>
+                    <h3 class="fw-bold text-info mb-2">
+                        @Model.SchoolTotal.ToString("C")
+                    </h3>
                     <small class="text-muted">School contributions</small>
                 </div>
             </div>
@@ -60,28 +183,94 @@
 
     </div>
 
-    <div class="card shadow-sm border-0">
-        <div class="card-body">
-            <h4 class="fw-bold mb-3">Quick Actions</h4>
 
-            <div class="d-flex flex-wrap gap-2">
-                <button class="btn btn-primary" disabled>
-                    Enter Offering
-                </button>
 
-                <button class="btn btn-outline-secondary" disabled>
-                    Monthly Reports
-                </button>
-
-                <button class="btn btn-outline-secondary" disabled>
-                    Annual Summary
-                </button>
-            </div>
-
-            <p class="text-muted mt-3 mb-0">
-                Dashboard totals will appear here once offering records are entered.
-            </p>
-        </div>
+    <!-- Quick Actions -->
+    <div class="mb-3">
+        <h4 class="fw-bold mb-1">Quick Actions</h4>
+        <p class="text-muted">
+            Common tasks and reports
+        </p>
     </div>
+
+    <div class="row g-3">
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <a asp-page="/EnterOffering"
+               class="card border-0 shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-primary">Enter Offering</h5>
+                    <p class="text-muted mb-0">
+                        Record a new Sunday, Wednesday, Loan, or School offering.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <a asp-page="/OfferingHistory"
+               class="card border-0 shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-primary">Offering History</h5>
+                    <p class="text-muted mb-0">
+                        View, edit, and manage previously recorded offerings.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <a asp-page="/MonthlyReports"
+               class="card border-0 shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-primary">Monthly Reports</h5>
+                    <p class="text-muted mb-0">
+                        Review weekly and monthly offering totals.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <a asp-page="/AnnualSummary"
+               class="card border-0 shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-primary">Annual Summary</h5>
+                    <p class="text-muted mb-0">
+                        Review the complete year's financial breakdown.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <a asp-page="/Backup"
+               class="card border-0 shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-success">Database Backup</h5>
+                    <p class="text-muted mb-0">
+                        Download a backup of your church offering database.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <a asp-page="/Restore"
+               class="card border-0 shadow-sm h-100 text-decoration-none">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-danger">Restore Database</h5>
+                    <p class="text-muted mb-0">
+                        Restore your records from a previous database backup.
+                    </p>
+                </div>
+            </a>
+        </div>
+
+    </div>
+
+    <p class="text-muted small mt-4 mb-0">
+        Dashboard totals reflect offerings recorded for the current calendar year.
+    </p>
 
 </div>

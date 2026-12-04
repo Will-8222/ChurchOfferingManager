@@ -29,3 +29,264 @@ body {
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
   text-align: start;
 }
+
+
+/* Dashboard card styling */
+.card {
+    border-radius: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Quick Action hover effect */
+a.card {
+    color: inherit;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+    a.card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 0.5rem 1.25rem rgba(0, 0, 0, 0.12) !important;
+    }
+
+/* Offering category cards */
+.border-start {
+    border-left-width: 5px !important;
+}
+
+/* Dashboard annual total */
+.bg-dark.rounded-3 {
+    background: linear-gradient(120deg, #212529, #343a40) !important;
+}
+
+/* Navigation hover */
+.navbar .nav-link {
+    transition: color 0.2s ease;
+}
+
+    .navbar .nav-link:hover {
+        color: #ffffff !important;
+    }
+
+/* Slightly softer buttons */
+.btn {
+    border-radius: 6px;
+}
+
+/* Keep footer at the bottom on short pages */
+html, body {
+    min-height: 100%;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+    body > footer,
+    body > .footer {
+        margin-top: auto;
+    }
+
+/* Responsive dashboard sizing */
+@media (max-width: 1100px) {
+    .container-fluid {
+        padding-left: 16px !important;
+        padding-right: 16px !important;
+    }
+
+    .card-body {
+        padding: 1rem !important;
+    }
+
+    .display-5 {
+        font-size: clamp(1.8rem, 3vw, 2.5rem);
+    }
+
+    .card h3 {
+        font-size: 1.25rem;
+    }
+
+    .card h5 {
+        font-size: 1rem;
+    }
+}
+
+/* Smaller desktop windows */
+@media (max-width: 800px) {
+    .container-fluid {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    .card-body {
+        padding: 0.75rem !important;
+    }
+
+    .card {
+        margin-bottom: 0.75rem;
+    }
+
+    .display-5 {
+        font-size: 1.75rem;
+    }
+
+    h1 {
+        font-size: 1.6rem;
+    }
+
+    h3 {
+        font-size: 1.1rem;
+    }
+
+    .row {
+        --bs-gutter-x: 0.75rem;
+        --bs-gutter-y: 0.75rem;
+    }
+
+    .badge {
+        font-size: 0.75rem !important;
+    }
+}
+
+/* Very narrow windows */
+@media (max-width: 600px) {
+    .container-fluid {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+    }
+
+    .card-body {
+        padding: 0.6rem !important;
+    }
+
+    h1 {
+        font-size: 1.35rem;
+    }
+
+    h3 {
+        font-size: 1rem;
+    }
+
+    .display-5 {
+        font-size: 1.5rem;
+    }
+
+    .text-muted {
+        font-size: 0.85rem;
+    }
+}
+
+/* Compact dashboard on 1080p and smaller displays */
+@media (max-width: 1920px) {
+    .container-fluid {
+        padding-left: 12px !important;
+        padding-right: 12px !important;
+    }
+
+        .container-fluid .card-body {
+            padding: 0.75rem !important;
+        }
+
+        .container-fluid .p-4 {
+            padding: 0.75rem !important;
+        }
+
+    .display-5 {
+        font-size: 2rem;
+    }
+
+    .container-fluid h1 {
+        font-size: 1.7rem;
+    }
+
+    .container-fluid h3 {
+        font-size: 1.2rem;
+    }
+
+    .container-fluid h5 {
+        font-size: 1rem;
+    }
+
+    .container-fluid p {
+        font-size: 0.9rem;
+    }
+
+    .container-fluid .row {
+        --bs-gutter-x: 0.75rem;
+        --bs-gutter-y: 0.75rem;
+    }
+
+    /* Fine-tune dashboard spacing and text */
+    .container-fluid {
+        font-size: 0.9rem;
+    }
+
+        .container-fluid .card {
+            border-radius: 8px;
+        }
+
+        .container-fluid .display-5 {
+            font-size: 1.8rem;
+        }
+
+        .container-fluid h1 {
+            font-size: 1.55rem;
+        }
+
+        .container-fluid h3 {
+            font-size: 1.1rem;
+        }
+
+        .container-fluid h5 {
+            font-size: 0.95rem;
+        }
+
+        .container-fluid .row {
+            --bs-gutter-x: 0.6rem;
+            --bs-gutter-y: 0.6rem;
+        }
+
+        /* Dashboard heading */
+        .container-fluid > div:first-child h1 {
+            font-size: 1.35rem !important;
+            margin-bottom: 0.15rem;
+        }
+
+        .container-fluid > div:first-child p {
+            font-size: 0.8rem !important;
+            margin-bottom: 0;
+        }
+
+    /* Extra compact heading on smaller windows */
+    @media (max-width: 1000px) {
+        .container-fluid > div:first-child h1 {
+            font-size: 1.15rem !important;
+        }
+
+        .container-fluid > div:first-child p {
+            display: none;
+        }
+
+        /* Compact annual total card */
+        .container-fluid .bg-dark .card-body {
+            padding: 0.6rem !important;
+        }
+
+        .container-fluid .bg-dark h1,
+        .container-fluid .bg-dark .display-5 {
+            font-size: 1.65rem !important;
+            margin-bottom: 0.25rem;
+        }
+
+        .container-fluid .bg-dark p {
+            font-size: 0.8rem !important;
+            margin-bottom: 0;
+        }
+
+        .container-fluid .bg-dark h1,
+        .container-fluid .bg-dark .display-5 {
+            font-size: 1.4rem !important;
+        }
+    }
+}

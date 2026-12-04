@@ -1,0 +1,31 @@
+﻿<Window x:Class="ChurchOfferingManager.Desktop.MainWindow"
+        Icon="/ChurchOfferingManager.Desktop;component/ChurchOfferingManager.ico"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Church Offering Manager"
+        Height="750"
+Width="1100"
+MinHeight="450"
+MinWidth="650"
+WindowState="Maximized"
+ResizeMode="CanResize"
+        WindowStartupLocation="CenterScreen"
+        Background="#F5F6F8">
+
+    <Grid>
+        <wv2:WebView2 x:Name="DesktopBrowser"
+                      HorizontalAlignment="Stretch"
+                      VerticalAlignment="Stretch" />
+
+        <TextBlock x:Name="LoadingMessage"
+                   Text="Starting Church Offering Manager..."
+                   FontSize="18"
+                   Foreground="#555555"
+                   Background="White"
+                   Padding="20"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center" />
+    </Grid>
+
+</Window>

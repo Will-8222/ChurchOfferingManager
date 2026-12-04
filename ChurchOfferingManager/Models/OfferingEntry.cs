@@ -1,5 +1,4 @@
-﻿
-namespace ChurchOfferingManager.Models;
+﻿namespace ChurchOfferingManager.Models;
 
 public class OfferingEntry
 {

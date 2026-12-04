@@ -1,0 +1,208 @@
+﻿@page
+@model ChurchOfferingManager.Pages.StatisticsModel
+
+@{
+    ViewData["Title"] = "Statistics";
+
+    var grandTotal = Model.GrandTotal;
+}
+
+<div class="container-fluid py-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Offering Statistics</h1>
+            <p class="text-muted mb-0">
+                Historical giving trends and financial breakdown
+            </p>
+        </div>
+
+        <form method="get" class="d-flex align-items-center gap-2">
+            <label for="yearSelect" class="fw-semibold">Year:</label>
+            <select id="yearSelect"
+                    name="Year"
+                    class="form-select"
+                    onchange="this.form.submit()">
+                @if (!Model.AvailableYears.Contains(Model.SelectedYear))
+                {
+                    <option value="@Model.SelectedYear" selected>
+                        @Model.SelectedYear
+                    </option>
+                }
+
+                @foreach (var year in Model.AvailableYears)
+                {
+                    <option value="@year"
+                            selected="@(year == Model.SelectedYear)">
+                        @year
+                    </option>
+                }
+            </select>
+        </form>
+    </div>
+
+    <!-- Annual Total -->
+    <div class="card border-0 shadow-sm bg-dark text-white mb-4">
+        <div class="card-body p-4">
+            <p class="text-white-50 mb-2">
+                Total Offerings in @Model.SelectedYear
+            </p>
+            <h1 class="display-5 fw-bold mb-0">
+                @grandTotal.ToString("C")
+            </h1>
+        </div>
+    </div>
+
+    <!-- Category Totals -->
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-primary border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-1">Sunday Offerings</p>
+                    <h3 class="fw-bold mb-0">
+                        @Model.SundayTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-success border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-1">Wednesday Missions</p>
+                    <h3 class="fw-bold text-success mb-0">
+                        @Model.WednesdayTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-warning border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-1">Loan / Principal</p>
+                    <h3 class="fw-bold text-warning mb-0">
+                        @Model.LoanTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 border-start border-info border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-1">School Offering</p>
+                    <h3 class="fw-bold text-info mb-0">
+                        @Model.SchoolTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Monthly Trends -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-1">Monthly Offering Trends</h4>
+            <p class="text-muted mb-3">
+                Monthly totals broken down by category
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Month</th>
+                            <th class="text-end">Sunday</th>
+                            <th class="text-end">Wednesday</th>
+                            <th class="text-end">Loan</th>
+                            <th class="text-end">School</th>
+                            <th class="text-end">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var month in Model.MonthlyTotals)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@month.Month</td>
+                                <td class="text-end">@month.Sunday.ToString("C")</td>
+                                <td class="text-end">@month.Wednesday.ToString("C")</td>
+                                <td class="text-end">@month.Loan.ToString("C")</td>
+                                <td class="text-end">@month.School.ToString("C")</td>
+                                <td class="text-end fw-bold">@month.Total.ToString("C")</td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>Year Total</td>
+                            <td class="text-end">@Model.SundayTotal.ToString("C")</td>
+                            <td class="text-end">@Model.WednesdayTotal.ToString("C")</td>
+                            <td class="text-end">@Model.LoanTotal.ToString("C")</td>
+                            <td class="text-end">@Model.SchoolTotal.ToString("C")</td>
+                            <td class="text-end">@Model.GrandTotal.ToString("C")</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Offerings -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-1">Recent Offerings</h4>
+            <p class="text-muted mb-3">
+                The ten most recently recorded entries
+            </p>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Offering Type</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentEntries.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-4">
+                                    No offerings have been recorded yet.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var entry in Model.RecentEntries)
+                            {
+                                <tr>
+                                    <td>@entry.OfferingDate.ToString("MMM d, yyyy")</td>
+                                    <td>
+                                        @(entry.OfferingType switch
+                                        {
+                                            "SundayMorning" => "Sunday Morning",
+                                            "SundayNight" => "Sunday Night",
+                                            "Wednesday" => "Wednesday Missions",
+                                            "Loan" => "Loan / Principal",
+                                            "School" => "School Offering",
+                                            _ => entry.OfferingType
+                                        })
+                                    </td>
+                                    <td class="text-end fw-semibold">
+                                        @entry.Amount.ToString("C")
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>

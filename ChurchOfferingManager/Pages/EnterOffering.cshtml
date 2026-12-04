@@ -1,0 +1,163 @@
+﻿@page
+@model ChurchOfferingManager.Pages.EnterOfferingModel
+
+@{
+    ViewData["Title"] = "Enter Offering";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-7">
+
+            <h2 class="mb-4">Enter Offering</h2>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">
+                    @TempData["SuccessMessage"]
+                </div>
+            }
+
+            <div asp-validation-summary="All"
+                 class="text-danger mb-3"></div>
+            @if (Model.ExistingEntryId.HasValue)
+            {
+                <div class="alert alert-warning">
+                    <strong>This offering already exists.</strong>
+                    <p class="mb-2">
+                        You can open the existing record to review or correct it.
+                    </p>
+
+                    <a asp-page="/EditOffering"
+                       asp-route-id="@Model.ExistingEntryId"
+                       class="btn btn-warning btn-sm">
+                        Edit Existing Entry
+                    </a>
+                </div>
+            }
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+
+                    <form method="post">
+
+                        <div class="mb-3">
+                            <label asp-for="OfferingDate"
+                                   class="form-label">
+                                Offering Date
+                            </label>
+
+                            <input asp-for="OfferingDate"
+                                   type="date"
+                                   class="form-control"
+                                   id="offeringDate" />
+
+                            <span asp-validation-for="OfferingDate"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="OfferingType"
+                                   class="form-label">
+                                Offering Type
+                            </label>
+
+                            <select asp-for="OfferingType"
+                                    class="form-select"
+                                    id="offeringType"
+                                    required>
+
+                                <option value="">-- Select Offering Type --</option>
+                                <option value="SundayMorning">Sunday Morning</option>
+                                <option value="SundayNight">Sunday Night</option>
+                                <option value="Wednesday">Wednesday Missions</option>
+                                <option value="Loan">Loan / Principal</option>
+                                <option value="School">School Offering</option>
+
+                            </select>
+
+                            <span asp-validation-for="OfferingType"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Amount"
+                                   class="form-label">
+                                Amount
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+
+                                <input asp-for="Amount"
+                                       type="number"
+                                       step="0.01"
+                                       min="0.01"
+                                       class="form-control"
+                                       placeholder="0.00" />
+                            </div>
+
+                            <span asp-validation-for="Amount"
+                                  class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Notes"
+                                   class="form-label">
+                                Notes (Optional)
+                            </label>
+
+                            <textarea asp-for="Notes"
+                                      class="form-control"
+                                      rows="2"></textarea>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary">
+                            Save Offering
+                        </button>
+
+                        <a asp-page="/Index"
+                           class="btn btn-outline-secondary">
+                            Cancel
+                        </a>
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+
+            const dateInput = document.getElementById("offeringDate");
+            const typeSelect = document.getElementById("offeringType");
+
+            function updateOfferingType() {
+                if (!dateInput.value) return;
+
+                const selectedDate = new Date(dateInput.value + "T12:00:00");
+                const day = selectedDate.getDay();
+
+                if (day === 0) {
+                    typeSelect.value = "SundayMorning";
+                }
+                else if (day === 3) {
+                    typeSelect.value = "Wednesday";
+                }
+                else {
+                    typeSelect.value = "";
+                }
+            }
+
+            dateInput.addEventListener("change", updateOfferingType);
+            updateOfferingType();
+
+        });
+    </script>
+}
+

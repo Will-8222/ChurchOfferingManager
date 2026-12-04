@@ -1,0 +1,158 @@
+
+using ChurchOfferingManager.Data;
+using ChurchOfferingManager.Models;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+
+namespace ChurchOfferingManager.Pages;
+
+public class EnterOfferingModel : PageModel
+{
+    private readonly ApplicationDbContext _db;
+
+    public EnterOfferingModel(ApplicationDbContext db)
+    {
+        _db = db;
+    }
+
+
+    [BindProperty]
+    public DateTime OfferingDate { get; set; } = DateTime.Today;
+
+    [BindProperty]
+    public string OfferingType { get; set; } = "SundayMorning";
+
+    [BindProperty]
+    public decimal Amount { get; set; }
+
+    [BindProperty]
+    public string? Notes { get; set; }
+
+    public int? ExistingEntryId { get; set; }
+
+    public void OnGet()
+    {
+        OfferingDate = DateTime.Today;
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        if (Amount <= 0)
+        {
+            ModelState.AddModelError(nameof(Amount),
+                "Please enter an amount greater than zero.");
+        }
+
+        bool isSundayOffering =
+            OfferingType == "SundayMorning" ||
+            OfferingType == "SundayNight";
+
+        if (isSundayOffering &&
+            OfferingDate.DayOfWeek != DayOfWeek.Sunday)
+        {
+            ModelState.AddModelError(nameof(OfferingDate),
+                "Sunday offerings must use a Sunday date.");
+        }
+
+        if (OfferingType == "Wednesday" &&
+            OfferingDate.DayOfWeek != DayOfWeek.Wednesday)
+        {
+            ModelState.AddModelError(nameof(OfferingDate),
+                "Wednesday Missions must use a Wednesday date.");
+        }
+        
+if (OfferingType == "SundayMorning" ||
+    OfferingType == "SundayNight" ||
+    OfferingType == "Wednesday" ||
+    OfferingType == "Loan" ||
+    OfferingType == "School")
+{
+            var existingEntry = await _db.OfferingEntries
+    .FirstOrDefaultAsync(e =>
+        e.OfferingType == OfferingType &&
+        (
+            (OfferingType == "Loan" || OfferingType == "School")
+                ? e.OfferingDate.Year == OfferingDate.Year &&
+                  e.OfferingDate.Month == OfferingDate.Month
+                : e.OfferingDate.Date == OfferingDate.Date
+        ));
+
+            if (existingEntry != null)
+            {
+                ExistingEntryId = existingEntry.Id;
+
+                ModelState.AddModelError(string.Empty,
+                    "An offering of this type has already been recorded for this date.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return Page();
+        }
+
+        int? weekNumber = null;
+
+        if (isSundayOffering || OfferingType == "Wednesday")
+        {
+            weekNumber = CalculateWeekNumber(OfferingDate);
+        }
+
+        var entry = new OfferingEntry
+        {
+            OfferingDate = OfferingDate,
+            OfferingType = OfferingType,
+            WeekNumber = weekNumber,
+            Amount = Amount,
+            Notes = Notes
+        };
+
+        _db.OfferingEntries.Add(entry);
+
+        await _db.SaveChangesAsync();
+
+        TempData["SuccessMessage"] = "Offering saved successfully!";
+
+        return RedirectToPage("/EnterOffering");
+    }
+
+    private int CalculateWeekNumber(DateTime date)
+    {
+        DateTime firstDay = new DateTime(
+            date.Year, date.Month, 1);
+
+        int daysUntilSunday =
+            ((int)DayOfWeek.Sunday -
+             (int)firstDay.DayOfWeek + 7) % 7;
+
+        DateTime firstSunday =
+            firstDay.AddDays(daysUntilSunday);
+
+        int daysUntilWednesday =
+            ((int)DayOfWeek.Wednesday -
+             (int)firstDay.DayOfWeek + 7) % 7;
+
+        DateTime firstWednesday =
+            firstDay.AddDays(daysUntilWednesday);
+
+        DateTime firstService =
+            firstSunday < firstWednesday
+                ? firstSunday
+                : firstWednesday;
+
+        int week = 1;
+
+        for (DateTime day = firstService.AddDays(1);
+             day <= date.Date;
+             day = day.AddDays(1))
+        {
+            if (day.DayOfWeek == DayOfWeek.Sunday)
+            {
+                week++;
+            }
+        }
+
+        return week;
+    }
+}
