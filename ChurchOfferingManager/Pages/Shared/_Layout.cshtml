@@ -18,14 +18,7 @@
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
             <div class="container-fluid px-lg-4">
 
-                <a class="navbar-brand fw-bold d-flex align-items-center"
-                   asp-page="/Index">
-                    <img src="~/images/ChurchOfferingManager_HeaderLogo.png"
-                         alt="Church Offering Manager Logo"
-                         style="height: 44px; width: 44px; object-fit: contain;"
-                         class="me-2" />
-                    Church Offering Manager
-                </a>
+                @await Component.InvokeAsync("ChurchBrand")
 
                 <button class="navbar-toggler"
                         type="button"
@@ -67,7 +60,7 @@
 
                         <li class="nav-item">
                             <a class="nav-link" asp-page="/AnnualSummary">
-                                Annual Summary
+                                Yearly Report
                             </a>
                         </li>
                         <li class="nav-item">
@@ -80,16 +73,10 @@
 
                     <div class="d-flex flex-column flex-lg-row gap-2 pb-3 pb-lg-0">
 
-                        <a asp-page="/Backup"
+                        <a asp-page="/Settings"
                            class="btn btn-outline-light btn-sm">
-                            <i class="bi bi-database me-1"></i>
-                            Backup
-                        </a>
-
-                        <a asp-page="/Restore"
-                           class="btn btn-outline-warning btn-sm">
-                            <i class="bi bi-arrow-counterclockwise me-1"></i>
-                            Restore
+                            <i class="bi bi-gear me-1"></i>
+                            Settings
                         </a>
 
                     </div>

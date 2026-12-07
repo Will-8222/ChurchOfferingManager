@@ -1,9 +1,11 @@
-using System.Diagnostics;
 using ChurchOfferingManager.Data;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
+using ChurchOfferingManager.Services;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
+
 
 // Detect whether this instance is being started by the Restore page.
 // Restarted instances reuse the existing browser window, so they must not
@@ -161,8 +163,17 @@ if (File.Exists(pendingMarkerPath))
     }
 }
 
-// Add Razor Pages
+// Add Razor Pages and short-lived in-memory import preview storage.
 builder.Services.AddRazorPages();
+builder.Services.AddMemoryCache();
+
+// Register automatic backup services
+builder.Services.AddSingleton<AutoBackupSettingsService>();
+builder.Services.AddSingleton<AutoBackupService>();
+
+// Register import services
+builder.Services.AddScoped<ExcelImportService>();
+builder.Services.AddScoped<WordOfferingImportService>();
 
 // Configure SQLite database
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -178,6 +189,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthorization();
 
@@ -185,13 +197,14 @@ app.MapStaticAssets();
 app.MapRazorPages()
    .WithStaticAssets();
 
-// Create database if it doesn't exist
+// Create a new database or apply pending schema migrations. Existing databases
+// created by EnsureCreated are baselined before pending migrations are applied.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider
         .GetRequiredService<ApplicationDbContext>();
 
-    db.Database.EnsureCreated();
+    await DatabaseInitializer.InitializeAsync(db);
 }
 
 // Open the dashboard automatically for a normal application launch.

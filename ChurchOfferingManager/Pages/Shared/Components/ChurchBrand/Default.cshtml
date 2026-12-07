@@ -1,0 +1,33 @@
+﻿@model ChurchOfferingManager.Models.ChurchSettings
+
+@if (Model?.ShowNavigationLogo != false || Model?.ShowNavigationChurchName != false)
+{
+    <a class="navbar-brand fw-bold d-flex align-items-center"
+       asp-page="/Index">
+
+        @if (Model?.ShowNavigationLogo != false)
+        {
+            @if (!string.IsNullOrEmpty(Model?.LogoFileName))
+            {
+                <img src="~/uploads/@Model.LogoFileName"
+                     alt="Church Logo"
+                     style="height: 58px; width: auto; max-width: 320px; object-fit: contain;"
+                     class="@(Model?.ShowNavigationChurchName != false ? "me-2" : "")" />
+            }
+            else
+            {
+                <img src="~/images/ChurchOfferingManager_HeaderLogo.png"
+                     alt="Church Offering Manager Logo"
+                     style="height: 44px; width: 44px; object-fit: contain;"
+                     class="@(Model?.ShowNavigationChurchName != false ? "me-2" : "")" />
+            }
+        }
+
+        @if (Model?.ShowNavigationChurchName != false)
+        {
+            @(string.IsNullOrWhiteSpace(Model?.ChurchName)
+                ? "Church Offering Manager"
+                : $"{Model.ChurchName.Trim()} Offering Manager")
+        }
+    </a>
+}

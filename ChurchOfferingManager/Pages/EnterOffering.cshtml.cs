@@ -44,6 +44,13 @@ public class EnterOfferingModel : PageModel
                 "Please enter an amount greater than zero.");
         }
 
+        if (!IsSupportedOfferingType(OfferingType))
+        {
+            ModelState.AddModelError(
+                nameof(OfferingType),
+                "Please select a valid offering type.");
+        }
+
         bool isSundayOffering =
             OfferingType == "SundayMorning" ||
             OfferingType == "SundayNight";
@@ -61,13 +68,16 @@ public class EnterOfferingModel : PageModel
             ModelState.AddModelError(nameof(OfferingDate),
                 "Wednesday Missions must use a Wednesday date.");
         }
-        
-if (OfferingType == "SundayMorning" ||
-    OfferingType == "SundayNight" ||
-    OfferingType == "Wednesday" ||
-    OfferingType == "Loan" ||
-    OfferingType == "School")
-{
+
+        if (!ModelState.IsValid)
+        {
+            return Page();
+        }
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+
+        if (IsSupportedOfferingType(OfferingType))
+        {
             var existingEntry = await _db.OfferingEntries
     .FirstOrDefaultAsync(e =>
         e.OfferingType == OfferingType &&
@@ -111,11 +121,16 @@ if (OfferingType == "SundayMorning" ||
         _db.OfferingEntries.Add(entry);
 
         await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
 
         TempData["SuccessMessage"] = "Offering saved successfully!";
 
         return RedirectToPage("/EnterOffering");
     }
+
+    private static bool IsSupportedOfferingType(string offeringType) =>
+        offeringType is "SundayMorning" or "SundayNight" or
+            "Wednesday" or "Loan" or "School";
 
     private int CalculateWeekNumber(DateTime date)
     {

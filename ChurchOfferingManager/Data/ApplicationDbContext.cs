@@ -12,4 +12,5 @@ public class ApplicationDbContext : DbContext
     }
 
     public DbSet<OfferingEntry> OfferingEntries => Set<OfferingEntry>();
+    public DbSet<ChurchSettings> ChurchSettings => Set<ChurchSettings>();
 }

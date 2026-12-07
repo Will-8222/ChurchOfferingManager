@@ -8,10 +8,22 @@
 <div class="container mt-4">
     <h1>Database Backup</h1>
     <p class="text-muted">
-        Download a copy of your church offering records.
+        Download a copy of your church offering records or configure automatic backups.
     </p>
 
-    <div class="card shadow-sm">
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger">@Model.ErrorMessage</div>
+    }
+
+    @if (TempData["BackupMessage"] != null)
+    {
+        <div class="alert alert-success">@TempData["BackupMessage"]</div>
+    }
+
+    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+    <div class="card shadow-sm mb-4">
         <div class="card-body">
             <h5>Download Database Backup</h5>
 
@@ -20,10 +32,112 @@
                 database that can be saved somewhere safe.
             </p>
 
-            <a asp-page-handler="Download"
-               class="btn btn-primary">
+            <a asp-page-handler="Download" class="btn btn-primary">
                 Download Backup
             </a>
         </div>
     </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5>Automatic Backups</h5>
+
+            <p class="text-muted">
+                Automatically create database backups when the application starts
+                and closes. Backups can be stored in a folder synced by OneDrive,
+                Google Drive, or another cloud service.
+            </p>
+
+            <form method="post" asp-page-handler="SaveSettings">
+
+                <div class="form-check form-switch mb-3">
+                    <input asp-for="Settings.Enabled"
+                           class="form-check-input"
+                           type="checkbox" />
+                    <label asp-for="Settings.Enabled" class="form-check-label">
+                        Enable Automatic Backups
+                    </label>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Settings.BackupFolder" class="form-label">
+                        Backup Folder
+                    </label>
+
+                    <div class="input-group">
+                        <input asp-for="Settings.BackupFolder"
+                               id="backupFolder"
+                               class="form-control"
+                               placeholder="Select a backup folder" />
+
+                        <button type="button"
+                                class="btn btn-outline-secondary"
+                                id="browseBackupFolder">
+                            Browse
+                        </button>
+                    </div>
+
+                    <div class="form-text">
+                        Enter the full folder path where automatic backups should be saved.
+                    </div>
+                </div>
+
+                <div class="form-check mb-2">
+                    <input asp-for="Settings.BackupOnStartup"
+                           class="form-check-input"
+                           type="checkbox" />
+                    <label asp-for="Settings.BackupOnStartup" class="form-check-label">
+                        Back up when the application starts
+                    </label>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input asp-for="Settings.BackupOnClose"
+                           class="form-check-input"
+                           type="checkbox" />
+                    <label asp-for="Settings.BackupOnClose" class="form-check-label">
+                        Back up when the application closes
+                    </label>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Settings.RetentionCount" class="form-label">
+                        Number of Backups to Keep
+                    </label>
+
+                    <input asp-for="Settings.RetentionCount"
+                           class="form-control"
+                           type="number"
+                           min="1"
+                           max="365" />
+                </div>
+
+                <button type="submit" class="btn btn-success">
+                    Save Automatic Backup Settings
+                </button>
+
+            </form>
+        </div>
+    </div>
 </div>
+
+<script>
+    const browseButton = document.getElementById("browseBackupFolder");
+    const backupFolderInput = document.getElementById("backupFolder");
+
+    if (browseButton) {
+        browseButton.addEventListener("click", () => {
+            if (window.chrome && window.chrome.webview) {
+                window.chrome.webview.postMessage("browseBackupFolder");
+            } else {
+                alert("Folder browsing is only available in the desktop application.");
+            }
+        });
+    }
+
+    if (window.chrome && window.chrome.webview) {
+        window.chrome.webview.addEventListener("message", (event) => {
+            backupFolderInput.value = event.data;
+        });
+    }
+</script>

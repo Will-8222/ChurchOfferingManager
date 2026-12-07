@@ -1,3 +1,5 @@
+using ChurchOfferingManager.Models;
+using ChurchOfferingManager.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.Sqlite;
@@ -6,18 +8,74 @@ namespace ChurchOfferingManager.Pages;
 
 public class BackupModel : PageModel
 {
-    private readonly IWebHostEnvironment _environment;
+    private readonly AutoBackupSettingsService _settingsService;
 
-    public BackupModel(IWebHostEnvironment environment)
+    public BackupModel(AutoBackupSettingsService settingsService)
     {
-        _environment = environment;
+        _settingsService = settingsService;
+    }
+
+    [BindProperty]
+    public AutoBackupSettings Settings { get; set; } = new();
+
+    public string? StatusMessage { get; set; }
+    public string? ErrorMessage { get; set; }
+
+    public IActionResult OnGet()
+    {
+        return RedirectToPage("/Settings");
+    }
+
+    public IActionResult OnPostSaveSettings()
+    {
+        Settings.BackupFolder = Settings.BackupFolder?.Trim() ?? string.Empty;
+
+        if (Settings.Enabled && string.IsNullOrWhiteSpace(Settings.BackupFolder))
+        {
+            TempData["BackupErrorMessage"] =
+                "Select a backup folder before enabling automatic backups.";
+            return Redirect("/Settings#backup-database");
+        }
+
+        if (Settings.Enabled)
+        {
+            try
+            {
+                Directory.CreateDirectory(Settings.BackupFolder);
+                var probePath = Path.Combine(
+                    Settings.BackupFolder,
+                    $".backup-write-test-{Guid.NewGuid():N}");
+
+                using (System.IO.File.Create(probePath))
+                {
+                }
+
+                System.IO.File.Delete(probePath);
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                TempData["BackupErrorMessage"] =
+                    $"The backup folder cannot be written to: {exception.Message}";
+                return Redirect("/Settings#backup-database");
+            }
+        }
+
+        Settings.RetentionCount = Math.Clamp(
+            Settings.RetentionCount, 1, 365);
+
+        _settingsService.Save(Settings);
+
+        TempData["BackupMessage"] = "Automatic backup settings saved successfully.";
+
+        return Redirect("/Settings#backup-database");
     }
 
     public IActionResult OnGetDownload()
     {
         var appDataFolder = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-    "ChurchOfferingManager");
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ChurchOfferingManager");
 
         var databasePath = Path.Combine(
             appDataFolder,

@@ -1,0 +1,354 @@
+﻿@page
+@model ChurchOfferingManager.Pages.SettingsModel
+
+@{
+    ViewData["Title"] = "Settings";
+}
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">Church Settings</h2>
+            <p class="text-muted mb-0">
+                Customize your Church Offering Manager.
+            </p>
+        </div>
+
+        <a asp-page="/Index" class="btn btn-outline-secondary">
+            Back to Dashboard
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-4">
+
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="alert alert-success">
+                    @Model.SuccessMessage
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="alert alert-danger">
+                    @Model.ErrorMessage
+                </div>
+            }
+
+            <h4 class="fw-bold mb-3">Church Information</h4>
+
+            <form method="post" asp-page-handler="Save" enctype="multipart/form-data">
+
+                <div class="mb-4">
+                    <label asp-for="ChurchName" class="form-label fw-semibold">
+                        Church Name
+                    </label>
+
+                    <input asp-for="ChurchName"
+                           class="form-control"
+                           placeholder="Enter your church name" />
+
+                    <div class="form-text">
+                        This will appear as "[Church Name] Offering Manager".
+                    </div>
+                </div>
+
+                <h5 class="fw-semibold">Navigation Bar Branding</h5>
+                <div class="form-check form-switch mb-2">
+                    <input asp-for="ShowNavigationLogo" class="form-check-input" />
+                    <label asp-for="ShowNavigationLogo" class="form-check-label">Show logo in navigation bar</label>
+                    <div class="form-text">The application logo is shown if no church logo is uploaded.</div>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="ShowNavigationChurchName" class="form-check-input" />
+                    <label asp-for="ShowNavigationChurchName" class="form-check-label">Show church name in navigation bar</label>
+                </div>
+
+                <h5 class="fw-semibold">Printed and PDF Reports</h5>
+                <p class="form-text">The logo takes precedence when available. The church name is used otherwise if enabled. These options do not affect the navigation bar or Excel exports.</p>
+                <div class="form-check form-switch mb-2">
+                    <input asp-for="ShowReportLogo" class="form-check-input" />
+                    <label asp-for="ShowReportLogo" class="form-check-label">Show church logo on reports</label>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="ShowReportChurchName" class="form-check-input" />
+                    <label asp-for="ShowReportChurchName" class="form-check-label">Show church name when no report logo is shown</label>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="LogoFile" class="form-label fw-semibold">
+                        Church Logo
+                    </label>
+
+                    <input asp-for="LogoFile"
+                           type="file"
+                           class="form-control"
+                           accept=".png,.jpg,.jpeg,.webp" />
+
+                    <div class="form-text">
+                        Optional. Supported formats: PNG, JPG, and WEBP.
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-save me-1"></i>
+                    Save Settings
+                </button>
+
+            </form>
+
+            @if (!string.IsNullOrEmpty(Model.LogoFileName))
+            {
+                <div class="mt-4">
+                    <label class="form-label fw-semibold">Current Logo</label>
+
+                    <div class="mb-3">
+                        <img src="~/uploads/@Model.LogoFileName"
+                             alt="Church Logo"
+                             style="max-width: 200px; max-height: 120px; object-fit: contain;" />
+                    </div>
+
+                    <form method="post" asp-page-handler="RemoveLogo">
+                        <button type="submit"
+                                class="btn btn-outline-danger btn-sm"
+                                onclick="return confirm('Are you sure you want to remove the church logo?');">
+                            <i class="bi bi-trash me-1"></i>
+                            Remove Logo
+                        </button>
+                    </form>
+                </div>
+            }
+
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 mt-4" id="data-management">
+        <div class="card-body p-4">
+            <h4 class="fw-bold mb-2">Data Management</h4>
+            <p class="text-muted mb-4">
+                Back up, restore, or import your church offering records.
+            </p>
+
+            @if (!string.IsNullOrEmpty(Model.RestoreErrorMessage))
+            {
+                <div class="alert alert-danger">@Model.RestoreErrorMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(Model.RestoreMessage))
+            {
+                <div class="alert alert-success">@Model.RestoreMessage</div>
+                <form method="post" action="/Restore?handler=Restart" class="mb-4">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-arrow-clockwise"></i> Restart Application to Complete Restore
+                    </button>
+                </form>
+            }
+            @if (!string.IsNullOrEmpty(Model.ImportErrorMessage))
+            {
+                <div class="alert alert-warning">@Model.ImportErrorMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(Model.ImportSuccessMessage))
+            {
+                <div class="alert alert-success">@Model.ImportSuccessMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(Model.BackupSuccessMessage))
+            {
+                <div class="alert alert-success">@Model.BackupSuccessMessage</div>
+            }
+
+            <section class="border rounded p-3 mb-4" id="backup-database">
+                <h5 class="fw-semibold"><i class="bi bi-database me-2"></i>Backup Database</h5>
+                <p class="text-muted">
+                    Download a database copy or configure automatic backups on application startup and shutdown.
+                </p>
+                <a asp-page="/Backup" asp-page-handler="Download" class="btn btn-primary mb-3">
+                    <i class="bi bi-download me-1"></i> Download Backup
+                </a>
+                <form method="post" action="/Backup?handler=SaveSettings">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="text-danger mb-3"></div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="backupEnabled" name="Settings.Enabled" value="true" checked="@(Model.BackupSettings.Enabled)" />
+                        <input type="hidden" name="Settings.Enabled" value="false" />
+                        <label class="form-check-label" for="backupEnabled">Enable Automatic Backups</label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="backupFolder">Backup Folder</label>
+                        <div class="input-group">
+                            <input name="Settings.BackupFolder" id="backupFolder" value="@Model.BackupSettings.BackupFolder" class="form-control" placeholder="Select a backup folder" />
+                            <button type="button" class="btn btn-outline-secondary" id="browseBackupFolder">Browse</button>
+                        </div>
+                        <div class="form-text">Choose a folder for automatic backups, such as a cloud-synced folder.</div>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="backupOnStartup" name="Settings.BackupOnStartup" value="true" checked="@(Model.BackupSettings.BackupOnStartup)" />
+                        <input type="hidden" name="Settings.BackupOnStartup" value="false" />
+                        <label class="form-check-label" for="backupOnStartup">Back up when the application starts</label>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="backupOnClose" name="Settings.BackupOnClose" value="true" checked="@(Model.BackupSettings.BackupOnClose)" />
+                        <input type="hidden" name="Settings.BackupOnClose" value="false" />
+                        <label class="form-check-label" for="backupOnClose">Back up when the application closes</label>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="backupRetentionCount">Number of Backups to Keep</label>
+                        <input name="Settings.RetentionCount" id="backupRetentionCount" value="@Model.BackupSettings.RetentionCount" class="form-control" type="number" min="1" max="365" />
+                    </div>
+                    <button type="submit" class="btn btn-success">Save Automatic Backup Settings</button>
+                </form>
+            </section>
+
+            <section class="border rounded p-3 mb-4" id="restore-database">
+                <h5 class="fw-semibold"><i class="bi bi-arrow-counterclockwise me-2"></i>Restore Database</h5>
+                <div class="alert alert-warning">
+                    <strong>Important:</strong> Restoring replaces the current offering records. A safety backup will be created first.
+                </div>
+                <form method="post" action="/Restore" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label" for="BackupFile">Database Backup (.db)</label>
+                        <input class="form-control" type="file" id="BackupFile" name="BackupFile" accept=".db" required />
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="ConfirmRestore" name="ConfirmRestore" value="true" required />
+                        <label class="form-check-label" for="ConfirmRestore">I understand this will replace the current offering database.</label>
+                    </div>
+                    <button type="submit" class="btn btn-danger">Prepare Database Restore</button>
+                </form>
+            </section>
+
+            <section class="border rounded p-3" id="import-old-offerings">
+                <h5 class="fw-semibold"><i class="bi bi-file-earmark-excel me-2"></i>Import Old Offerings</h5>
+                <p class="text-muted">Import historical offering records from your Excel workbooks or Word documents.</p>
+
+                <form method="post" action="/ImportExcel?handler=Preview" enctype="multipart/form-data" class="mb-4">
+                    @Html.AntiForgeryToken()
+                    <h6>Yearly Excel Tracker</h6>
+                    <div class="mb-3">
+                        <label class="form-label" for="ExcelFile">Excel Workbook (.xlsx)</label>
+                        <input class="form-control" type="file" id="ExcelFile" name="ExcelFile" accept=".xlsx" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="ImportYear">Offering Year</label>
+                        <select class="form-select" id="ImportYear" name="ImportYear" required>
+                            @for (int year = DateTime.Now.Year; year >= 2000; year--)
+                            {
+                                <option value="@year" selected="@(Model.ImportSelectedYear == year)">@year</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Preview Excel Import</button>
+                </form>
+
+                <form method="post" action="/ImportExcel?handler=PreviewMonthly" enctype="multipart/form-data" class="mb-4">
+                    @Html.AntiForgeryToken()
+                    <h6>Older Monthly Workbooks</h6>
+                    <p class="text-muted">Select up to 12 monthly workbooks; include each month in its filename.</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="MonthlyExcelFiles">Monthly Excel Files</label>
+                        <input class="form-control" type="file" id="MonthlyExcelFiles" name="MonthlyExcelFiles" accept=".xlsx" multiple required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="MonthlyImportYear">Offering Year</label>
+                        <select class="form-select" id="MonthlyImportYear" name="ImportYear" required>
+                            @for (int year = DateTime.Now.Year; year >= 2000; year--)
+                            {
+                                <option value="@year" selected="@(Model.ImportSelectedYear == year)">@year</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Preview Monthly Workbooks</button>
+                </form>
+
+                <form method="post" action="/ImportExcel?handler=PreviewWord" enctype="multipart/form-data" class="mb-4">
+                    @Html.AntiForgeryToken()
+                    <h6>Word Documents</h6>
+                    <div class="mb-3">
+                        <label class="form-label" for="WordFiles">Word Documents (.docx)</label>
+                        <input class="form-control" type="file" id="WordFiles" name="WordFiles" accept=".docx" multiple required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="WordImportYear">Offering Year</label>
+                        <select class="form-select" id="WordImportYear" name="ImportYear" required>
+                            @for (int year = DateTime.Now.Year; year >= 2000; year--)
+                            {
+                                <option value="@year" selected="@(Model.ImportSelectedYear == year)">@year</option>
+                            }
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Preview Word Import</button>
+                </form>
+
+                @if (Model.ImportPreviewRows.Count > 0)
+                {
+                    <h6 class="fw-bold mt-4">Import Preview</h6>
+                    <p class="text-muted">Review entries before importing. Duplicate entries will be skipped.</p>
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle">
+                            <thead><tr><th>Date</th><th>Offering Type</th><th>Amount</th><th>Week</th><th>Status</th></tr></thead>
+                            <tbody>
+                                @foreach (var row in Model.ImportPreviewRows)
+                                {
+                                    <tr>
+                                        <td>@row.OfferingDate.ToString("MMM d, yyyy")</td>
+                                        <td>@row.OfferingType</td>
+                                        <td>@row.Amount.ToString("C")</td>
+                                        <td>@(row.WeekNumber?.ToString() ?? "Monthly")</td>
+                                        <td>
+                                            @if (row.IsDuplicate)
+                                            {
+                                                <span class="badge bg-warning text-dark">Duplicate</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success">Ready</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div><strong>Total entries found:</strong> @Model.ImportPreviewRows.Count</div>
+                    <div><strong>Ready to import:</strong> @Model.ImportPreviewRows.Count(row => !row.IsDuplicate)</div>
+                    <div><strong>Duplicates skipped:</strong> @Model.ImportPreviewRows.Count(row => row.IsDuplicate)</div>
+                    <form method="post" action="/ImportExcel?handler=Import" onsubmit="return confirm('Import these offerings? Existing entries will be skipped.');">
+                        @Html.AntiForgeryToken()
+                        @for (int index = 0; index < Model.ImportPreviewRows.Count; index++)
+                        {
+                            var row = Model.ImportPreviewRows[index];
+                            <input type="hidden" name="ImportRows[@index].OfferingDate" value="@row.OfferingDate.ToString("O")" />
+                            <input type="hidden" name="ImportRows[@index].OfferingType" value="@row.OfferingType" />
+                            <input type="hidden" name="ImportRows[@index].Amount" value="@row.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <input type="hidden" name="ImportRows[@index].WeekNumber" value="@row.WeekNumber" />
+                        }
+                        <button type="submit" class="btn btn-success mt-3">Import Offerings</button>
+                    </form>
+                }
+            </section>
+        </div>
+    </div>
+
+    <script>
+        const browseButton = document.getElementById("browseBackupFolder");
+        const backupFolderInput = document.getElementById("backupFolder");
+
+        if (browseButton) {
+            browseButton.addEventListener("click", () => {
+                if (window.chrome && window.chrome.webview) {
+                    window.chrome.webview.postMessage("browseBackupFolder");
+                } else {
+                    alert("Folder browsing is only available in the desktop application.");
+                }
+            });
+        }
+
+        if (window.chrome && window.chrome.webview) {
+            window.chrome.webview.addEventListener("message", (event) => {
+                backupFolderInput.value = event.data;
+            });
+        }
+    </script>
+</div>

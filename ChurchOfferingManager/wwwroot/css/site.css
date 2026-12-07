@@ -290,3 +290,86 @@ body {
         }
     }
 }
+
+@media print {
+    @page {
+        size: auto;
+        margin: 0.55in;
+    }
+
+    html,
+    body {
+        min-height: 0;
+        margin: 0;
+        background: #fff !important;
+        color: #000 !important;
+        display: block;
+        font-size: 10pt;
+    }
+
+    body > header,
+    body > footer,
+    .no-print {
+        display: none !important;
+    }
+
+    body > .container-fluid {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .report-page {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .report-page .report-branding img {
+        max-width: 100%;
+        max-height: 65px;
+        object-fit: contain;
+    }
+
+    .report-page .card {
+        border: 0 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    .report-page .card-body {
+        padding: 0.5rem 0 !important;
+    }
+
+    .report-page .table-responsive {
+        overflow: visible !important;
+    }
+
+    .report-page table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        color: #000 !important;
+        font-size: 9pt;
+    }
+
+    .report-page th,
+    .report-page td {
+        border: 1px solid #555 !important;
+        padding: 0.3rem !important;
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .report-page thead {
+        display: table-header-group;
+    }
+
+    .report-page tr,
+    .report-page .row {
+        break-inside: avoid;
+    }
+
+    .report-page .text-muted {
+        color: #333 !important;
+    }
+}

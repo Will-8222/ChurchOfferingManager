@@ -24,15 +24,17 @@
 		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.15" />
 		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+		<PackageReference Include="System.Reactive.Windows.Forms" Version="7.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\ChurchOfferingManager\ChurchOfferingManager.csproj"
-                  GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishSelfContained" />
+		<ProjectReference Include="..\ChurchOfferingManager\ChurchOfferingManager.csproj" GlobalPropertiesToRemove="RuntimeIdentifier;SelfContained;PublishSelfContained" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<Resource Include="ChurchOfferingManager.ico" />
+		<Resource Include="ChurchOfferingManager.ico">
+		  <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</Resource>
 	</ItemGroup>
 
 	<!-- Include the web application's static files in the desktop publish -->
@@ -43,12 +45,6 @@
 			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
 		</Content>
 
-		<!-- Include the existing database for first-launch migration -->
-		<Content Include="..\ChurchOfferingManager\churchofferings.db">
-			<Link>churchofferings.db</Link>
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-		</Content>
 	</ItemGroup>
 
 </Project>

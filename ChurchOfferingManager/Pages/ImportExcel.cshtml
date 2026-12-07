@@ -1,0 +1,295 @@
+﻿@page
+@model ChurchOfferingManager.Pages.ImportExcelModel
+
+@{
+    ViewData["Title"] = "Import Excel Offerings";
+}
+
+<div class="container py-4">
+
+    <div class="mb-4">
+        <h2 class="fw-bold">Import Excel Offerings</h2>
+        <p class="text-muted">
+            Import offering records from your existing yearly Excel tracker.
+        </p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="alert alert-warning">
+            @Model.ErrorMessage
+        </div>
+    }
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <form method="post"
+                  enctype="multipart/form-data"
+                  asp-page-handler="Preview">
+
+                <div class="mb-3">
+                    <label asp-for="ExcelFile"
+                           class="form-label fw-semibold">
+                        Excel Workbook
+                    </label>
+
+                    <input asp-for="ExcelFile"
+                           type="file"
+                           class="form-control"
+                           accept=".xlsx"
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ImportYear"
+                           class="form-label fw-semibold">
+                        Offering Year
+                    </label>
+
+                    <select name="ImportYear"
+                            class="form-select"
+                            required>
+                        @for (int year = DateTime.Now.Year; year >= 2000; year--)
+                        {
+                            <option value="@year">@year</option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Preview Excel Import
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+    
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <h4 class="fw-bold mb-2">Import Older Monthly Workbooks</h4>
+
+            <p class="text-muted">
+                Select multiple monthly Excel files from your older offering records.
+                The month will be identified from each filename.
+            </p>
+
+            <form method="post"
+                  enctype="multipart/form-data"
+                  asp-page-handler="PreviewMonthly">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Monthly Excel Files
+                    </label>
+
+                    <input type="file"
+                           name="MonthlyExcelFiles"
+                           class="form-control"
+                           accept=".xlsx"
+                           multiple
+                           required />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Offering Year
+                    </label>
+
+                    <select name="ImportYear"
+                            class="form-select"
+                            required>
+                        @for (int year = DateTime.Now.Year; year >= 2000; year--)
+                        {
+                            <option value="@year">@year</option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Preview Monthly Workbooks
+                </button>
+
+            </form>
+
+        </div>
+    </div>
+
+    <select name="ImportYear"
+            class="form-select"
+            required>
+        @for (int year = DateTime.Now.Year; year >= 2000; year--)
+        {
+            <option value="@year">@year</option>
+        }
+    </select>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+
+            <h4 class="fw-bold mb-2">Import Word Documents</h4>
+
+            <p class="text-muted">
+                Import historical offering records from Word documents.
+                You can select multiple .docx files at once.
+            </p>
+
+            <form method="post"
+                  enctype="multipart/form-data"
+                  asp-page-handler="PreviewWord">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Word Documents
+                    </label>
+
+                    <input type="file"
+                           name="WordFiles"
+                           class="form-control"
+                           accept=".docx"
+                           multiple
+                           required />
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Preview Word Import
+                </button>
+
+            </form>
+             
+        </div>
+    </div>
+
+
+    @if (Model.PreviewRows.Count > 0)
+    {
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+
+                <h4 class="fw-bold mb-3">Import Preview</h4>
+
+                <p class="text-muted">
+                    Review these entries before importing them.
+                    Existing entries will be skipped.
+                </p>
+
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Offering Type</th>
+                                <th>Amount</th>
+                                <th>Week</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var row in Model.PreviewRows)
+                            {
+                                <tr>
+                                    <td>
+                                        @row.OfferingDate.ToString("MMM d, yyyy")
+                                    </td>
+
+                                    <td>
+                                        @row.OfferingType
+                                    </td>
+
+                                    <td>
+                                        @row.Amount.ToString("C")
+                                    </td>
+
+                                    <td>
+                                        @(row.WeekNumber?.ToString() ?? "Monthly")
+                                    </td>
+
+                                    <td>
+                                        @if (row.IsDuplicate)
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                Duplicate
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">
+                                                Ready
+                                            </span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+
+                    
+                    @if (TempData["ImportSuccess"] != null)
+                    {
+                        <div class="alert alert-success mt-3">
+                            @TempData["ImportSuccess"]
+                        </div>
+                    }
+
+                    @if (Model.PreviewRows.Count > 0)
+                    {
+                        <form method="post"
+                              asp-page-handler="Import"
+                              onsubmit="return confirm('Are you sure you want to import these offerings? Existing entries will be skipped.');">
+
+                            @for (int i = 0; i < Model.PreviewRows.Count; i++)
+                            {
+                                var row = Model.PreviewRows[i];
+
+                                <input type="hidden"
+                                       name="ImportRows[@i].OfferingDate"
+                                       value="@row.OfferingDate.ToString("O")" />
+
+                                <input type="hidden"
+                                       name="ImportRows[@i].OfferingType"
+                                       value="@row.OfferingType" />
+
+                                <input type="hidden"
+                                       name="ImportRows[@i].Amount"
+                                       value="@row.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+
+                                <input type="hidden"
+                                       name="ImportRows[@i].WeekNumber"
+                                       value="@row.WeekNumber" />
+                            }
+
+                            <button type="submit" class="btn btn-success mt-4">
+                                Import Offerings
+                            </button>
+                        </form>
+                    }
+
+
+                </div>
+
+                <div class="mt-3">
+                    <strong>Total entries found:</strong>
+                    @Model.PreviewRows.Count
+                </div>
+
+                <div>
+                    <strong>Ready to import:</strong>
+                    @Model.PreviewRows.Count(r => !r.IsDuplicate)
+                </div>
+
+                <div>
+                    <strong>Duplicates skipped:</strong>
+                    @Model.PreviewRows.Count(r => r.IsDuplicate)
+                </div>
+
+            </div>
+        </div>
+    }
+
+</div>

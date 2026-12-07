@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.Sqlite;
 using System.Diagnostics;
-using Microsoft.Extensions.Hosting;
 
 namespace ChurchOfferingManager.Pages;
 
@@ -12,13 +11,16 @@ public class RestoreModel : PageModel
     private readonly IWebHostEnvironment _environment;
 
     private readonly IHostApplicationLifetime _applicationLifetime;
+    private readonly ILogger<RestoreModel> _logger;
 
     public RestoreModel(
-    IWebHostEnvironment environment,
-    IHostApplicationLifetime applicationLifetime)
+        IWebHostEnvironment environment,
+        IHostApplicationLifetime applicationLifetime,
+        ILogger<RestoreModel> logger)
     {
         _environment = environment;
         _applicationLifetime = applicationLifetime;
+        _logger = logger;
     }
 
     [BindProperty]
@@ -29,6 +31,17 @@ public class RestoreModel : PageModel
 
     public string? Message { get; set; }
 
+    public IActionResult OnGet()
+    {
+        return Redirect("/Settings#restore-database");
+    }
+
+    private IActionResult RedirectToSettings(string errorMessage)
+    {
+        TempData["RestoreErrorMessage"] = errorMessage;
+        return Redirect("/Settings#restore-database");
+    }
+
     public IActionResult OnPostRestart()
     {
         var executablePath = Environment.ProcessPath;
@@ -36,11 +49,8 @@ public class RestoreModel : PageModel
         if (string.IsNullOrWhiteSpace(executablePath) ||
             !System.IO.File.Exists(executablePath))
         {
-            ModelState.AddModelError(
-                "",
+            return RedirectToSettings(
                 "Automatic restart is only available when running the published executable.");
-
-            return Page();
         }
 
         var processId = Environment.ProcessId;
@@ -55,7 +65,15 @@ public class RestoreModel : PageModel
         startInfo.ArgumentList.Add("--restart-after");
         startInfo.ArgumentList.Add(processId.ToString());
 
-        Process.Start(startInfo);
+        try
+        {
+            Process.Start(startInfo);
+        }
+        catch (Exception exception)
+        {
+            return RedirectToSettings(
+                $"The application could not be restarted: {exception.Message}");
+        }
 
         Response.OnCompleted(() =>
         {
@@ -99,28 +117,31 @@ public class RestoreModel : PageModel
     """, "text/html");
     }
 
+    [RequestSizeLimit(100 * 1024 * 1024)]
     public async Task<IActionResult> OnPostAsync()
     {
+        const long maximumBackupSize = 100 * 1024 * 1024;
+
         if (BackupFile == null || BackupFile.Length == 0)
         {
-            ModelState.AddModelError("", "Please select a backup file.");
-            return Page();
+            return RedirectToSettings("Please select a backup file.");
+        }
+
+        if (BackupFile.Length > maximumBackupSize)
+        {
+            return RedirectToSettings("The backup file must be 100 MB or smaller.");
         }
 
         if (!Path.GetExtension(BackupFile.FileName)
             .Equals(".db", StringComparison.OrdinalIgnoreCase))
         {
-            ModelState.AddModelError("", "Only .db files are accepted.");
-            return Page();
+            return RedirectToSettings("Only .db files are accepted.");
         }
 
         if (!ConfirmRestore)
         {
-            ModelState.AddModelError(
-                "",
+            return RedirectToSettings(
                 "Please confirm that you want to replace the current database.");
-
-            return Page();
         }
 
         // Store the database and restore files in the user's local AppData folder.
@@ -152,16 +173,13 @@ public class RestoreModel : PageModel
 
         if (System.IO.File.Exists(pendingMarkerPath))
         {
-            ModelState.AddModelError(
-                "",
+            return RedirectToSettings(
                 "A database restore is already pending. Restart the application before preparing another restore.");
-
-            return Page();
         }
 
         var safetyBackupPath = Path.Combine(
             backupFolder,
-            $"BeforeRestore_{DateTime.Now:yyyy-MM-dd_HHmmss}.db");
+            $"BeforeRestore_{DateTime.Now:yyyy-MM-dd_HHmmss}_{Guid.NewGuid():N}.db");
 
         try
         {
@@ -196,38 +214,30 @@ public class RestoreModel : PageModel
                     "ok",
                     StringComparison.OrdinalIgnoreCase))
                 {
-                    ModelState.AddModelError(
-                        "",
+                    return RedirectToSettings(
                         "The selected database failed its integrity check.");
-
-                    return Page();
                 }
 
                 command.CommandText =
-                    "SELECT COUNT(*) FROM sqlite_master " +
-                    "WHERE type = 'table' AND name = 'OfferingEntries';";
+                    "SELECT COUNT(*) FROM pragma_table_info('OfferingEntries') " +
+                    "WHERE name IN ('Id', 'OfferingDate', 'OfferingType', " +
+                    "'WeekNumber', 'Amount', 'Notes');";
 
-                var tableExists = Convert.ToInt32(
+                var requiredColumnCount = Convert.ToInt32(
                     await command.ExecuteScalarAsync());
 
-                if (tableExists != 1)
+                if (requiredColumnCount != 6)
                 {
-                    ModelState.AddModelError(
-                        "",
-                        "This is not a valid Church Offering Manager database.");
-
-                    return Page();
+                    return RedirectToSettings(
+                        "This backup does not have the required offering database schema.");
                 }
             }
 
             // Confirm that the current database exists.
             if (!System.IO.File.Exists(databasePath))
             {
-                ModelState.AddModelError(
-                    "",
+                return RedirectToSettings(
                     "The current database could not be found. No restore was prepared.");
-
-                return Page();
             }
 
             // Create a safety backup of the current database.
@@ -275,20 +285,18 @@ public class RestoreModel : PageModel
                 pendingMarkerPath,
                 DateTime.Now.ToString("O"));
 
-            Message =
+            TempData["RestoreMessage"] =
                 "The backup was validated and prepared successfully. " +
                 "The current database has not been changed. " +
                 "Restart the application to complete the restore.";
 
-            return Page();
+            return Redirect("/Settings#restore-database");
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            ModelState.AddModelError(
-                "",
-                "The restore could not be prepared. Your active database has not been intentionally changed. Check the Backups folder before trying again.");
-
-            return Page();
+            _logger.LogError(exception, "Preparing a database restore failed.");
+            return RedirectToSettings(
+                $"The restore could not be prepared: {exception.Message} Your active database has not been changed. Check the Backups folder before trying again.");
         }
         finally
         {

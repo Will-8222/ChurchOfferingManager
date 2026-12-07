@@ -5,9 +5,9 @@
     ViewData["Title"] = "Monthly Reports";
 }
 
-<div class="container mt-4">
+<div class="container mt-4 report-page">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
         <div>
             <h2 class="fw-bold mb-1">Monthly Reports</h2>
             <p class="text-muted mb-0">Offering breakdown by week and category</p>
@@ -17,8 +17,33 @@
             Back to Dashboard
         </a>
     </div>
+    <div class="d-flex gap-2 mb-4 no-print">
 
-    <div class="card shadow-sm border-0 mb-4">
+        <a asp-page-handler="ExportPdf"
+           asp-route-Month="@Model.Month"
+           asp-route-Year="@Model.Year"
+           asp-route-Category="@Model.Category"
+           class="btn btn-danger">
+            <i class="bi bi-file-earmark-pdf me-1"></i>
+            Export PDF
+        </a>
+
+        <a asp-page-handler="ExportExcel"
+           asp-route-Month="@Model.Month"
+           asp-route-Year="@Model.Year"
+           asp-route-Category="@Model.Category"
+           class="btn btn-success">
+            <i class="bi bi-file-earmark-excel me-1"></i>
+            Export Excel
+        </a>
+
+        <button type="button" class="btn btn-outline-dark" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>
+            Print
+        </button>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4 no-print">
         <div class="card-body">
             <form method="get" class="row g-3 align-items-end">
 
@@ -37,23 +62,43 @@
                     </select>
                 </div>
 
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label class="form-label">Year</label>
-                    <input type="number"
-                           name="Year"
-                           value="@Model.Year"
-                           class="form-control"
-                           min="2000"
-                           max="2100"
-                           onchange="this.form.submit()" />
+                    <select name="Year"
+                            class="form-select"
+                            onchange="this.form.submit()"
+                            required>
+                        @foreach (var year in Model.AvailableYears)
+                        {
+                            <option value="@year" selected="@(Model.Year == year)">
+                                @year
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label" for="Category">Offering Category</label>
+                    <select id="Category" name="Category" class="form-select" onchange="this.form.submit()">
+                        <option value="All" selected="@(Model.Category == "All")">All Categories</option>
+                        <option value="SundayMorning" selected="@(Model.Category == "SundayMorning")">Sunday AM</option>
+                        <option value="SundayNight" selected="@(Model.Category == "SundayNight")">Sunday PM</option>
+                        <option value="Wednesday" selected="@(Model.Category == "Wednesday")">Wednesday</option>
+                        <option value="Loan" selected="@(Model.Category == "Loan")">Loan / Principal</option>
+                        <option value="School" selected="@(Model.Category == "School")">School Offering</option>
+                    </select>
                 </div>
 
             </form>
         </div>
     </div>
 
-    <h3 class="fw-bold mb-3">@Model.MonthName</h3>
+    <partial name="_ReportBranding" model="Model.Branding" />
+    <h3 class="fw-bold mb-1">@Model.MonthName</h3>
+    <p class="text-muted mb-3">Category: @(Model.Category == "All" ? "All Categories" : Model.Category switch { "SundayMorning" => "Sunday AM", "SundayNight" => "Sunday PM", "Wednesday" => "Wednesday", "Loan" => "Loan / Principal", _ => "School Offering" })</p>
 
+    @if (Model.Category is "All" or "SundayMorning" or "SundayNight" or "Wednesday")
+    {
     <div class="card shadow-sm border-0 mb-4">
         <div class="table-responsive">
             <table class="table table-bordered table-hover mb-0">
@@ -61,10 +106,22 @@
                 <thead class="table-dark">
                     <tr>
                         <th>Week</th>
-                        <th class="text-end">Sunday AM</th>
-                        <th class="text-end">Sunday PM</th>
-                        <th class="text-end">Sunday Total</th>
-                        <th class="text-end">Wednesday</th>
+                        @if (Model.Category is "All" or "SundayMorning")
+                        {
+                            <th class="text-end">Sunday AM</th>
+                        }
+                        @if (Model.Category is "All" or "SundayNight")
+                        {
+                            <th class="text-end">Sunday PM</th>
+                        }
+                        @if (Model.Category is "All" or "SundayMorning" or "SundayNight")
+                        {
+                            <th class="text-end">Sunday Total</th>
+                        }
+                        @if (Model.Category is "All" or "Wednesday")
+                        {
+                            <th class="text-end">Wednesday</th>
+                        }
                     </tr>
                 </thead>
 
@@ -73,10 +130,22 @@
                     {
                         <tr>
                             <td>Week @row.WeekNumber</td>
-                            <td class="text-end">@row.SundayMorning.ToString("C")</td>
-                            <td class="text-end">@row.SundayNight.ToString("C")</td>
-                            <td class="text-end fw-bold">@row.SundayTotal.ToString("C")</td>
-                            <td class="text-end">@row.Wednesday.ToString("C")</td>
+                            @if (Model.Category is "All" or "SundayMorning")
+                            {
+                                <td class="text-end">@row.SundayMorning.ToString("C")</td>
+                            }
+                            @if (Model.Category is "All" or "SundayNight")
+                            {
+                                <td class="text-end">@row.SundayNight.ToString("C")</td>
+                            }
+                            @if (Model.Category is "All" or "SundayMorning" or "SundayNight")
+                            {
+                                <td class="text-end fw-bold">@row.SundayTotal.ToString("C")</td>
+                            }
+                            @if (Model.Category is "All" or "Wednesday")
+                            {
+                                <td class="text-end">@row.Wednesday.ToString("C")</td>
+                            }
                         </tr>
                     }
                 </tbody>
@@ -84,19 +153,34 @@
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td>Monthly Total</td>
-                        <td class="text-end">@Model.SundayMorningTotal.ToString("C")</td>
-                        <td class="text-end">@Model.SundayNightTotal.ToString("C")</td>
-                        <td class="text-end">@Model.SundayTotal.ToString("C")</td>
-                        <td class="text-end">@Model.WednesdayTotal.ToString("C")</td>
+                        @if (Model.Category is "All" or "SundayMorning")
+                        {
+                            <td class="text-end">@Model.SundayMorningTotal.ToString("C")</td>
+                        }
+                        @if (Model.Category is "All" or "SundayNight")
+                        {
+                            <td class="text-end">@Model.SundayNightTotal.ToString("C")</td>
+                        }
+                        @if (Model.Category is "All" or "SundayMorning" or "SundayNight")
+                        {
+                            <td class="text-end">@Model.SundayTotal.ToString("C")</td>
+                        }
+                        @if (Model.Category is "All" or "Wednesday")
+                        {
+                            <td class="text-end">@Model.WednesdayTotal.ToString("C")</td>
+                        }
                     </tr>
                 </tfoot>
 
             </table>
         </div>
     </div>
+    }
 
     <div class="row g-3 mb-4">
 
+        @if (Model.Category is "All" or "Loan")
+        {
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
@@ -107,7 +191,10 @@
                 </div>
             </div>
         </div>
+        }
 
+        @if (Model.Category is "All" or "School")
+        {
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
@@ -118,6 +205,7 @@
                 </div>
             </div>
         </div>
+        }
 
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100">

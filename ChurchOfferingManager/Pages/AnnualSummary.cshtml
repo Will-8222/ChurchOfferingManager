@@ -2,14 +2,14 @@
 @model ChurchOfferingManager.Pages.AnnualSummaryModel
 
 @{
-    ViewData["Title"] = "Annual Summary";
+    ViewData["Title"] = "Yearly Report";
 }
 
-<div class="container mt-4">
+<div class="container mt-4 report-page">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
         <div>
-            <h2 class="fw-bold mb-1">Annual Summary</h2>
+            <h2 class="fw-bold mb-1">Yearly Report</h2>
             <p class="text-muted mb-0">Yearly offering totals by category</p>
         </div>
 
@@ -18,7 +18,31 @@
         </a>
     </div>
 
-    <div class="card shadow-sm border-0 mb-4">
+    <div class="d-flex gap-2 mb-4 no-print">
+        <a asp-page-handler="ExportPdf"
+           asp-route-Year="@Model.Year"
+           asp-route-Category="@Model.Category"
+           class="btn btn-danger">
+            <i class="bi bi-file-earmark-pdf me-1"></i>
+            Export PDF
+        </a>
+
+        <a asp-page-handler="ExportExcel"
+           asp-route-Year="@Model.Year"
+           asp-route-Category="@Model.Category"
+           class="btn btn-success">
+            <i class="bi bi-file-earmark-excel me-1"></i>
+            Export Excel
+        </a>
+
+        <button type="button" class="btn btn-outline-dark" onclick="window.print()">
+            <i class="bi bi-printer me-1"></i>
+            Print
+        </button>
+    </div>
+
+ 
+    <div class="card shadow-sm border-0 mb-4 no-print">
         <div class="card-body">
             <form method="get">
                 <div class="col-md-8">
@@ -37,11 +61,25 @@
 
                     </select>
                 </div>
+                <div class="col-md-8 mt-3">
+                    <label class="form-label" for="Category">Offering Category</label>
+                    <select id="Category" name="Category" class="form-select" onchange="this.form.submit()">
+                        <option value="All" selected="@(Model.Category == "All")">All Categories</option>
+                        <option value="Sunday" selected="@(Model.Category == "Sunday")">Normal Offerings (Sunday)</option>
+                        <option value="Wednesday" selected="@(Model.Category == "Wednesday")">Missions (Wednesday)</option>
+                        <option value="School" selected="@(Model.Category == "School")">School</option>
+                        <option value="Loan" selected="@(Model.Category == "Loan")">Principal / Loan</option>
+                    </select>
+                </div>
             </form>
+
         </div>
     </div>
 
-    <h3 class="fw-bold mb-3">@Model.Year Summary</h3>
+
+    <partial name="_ReportBranding" model="Model.Branding" />
+    <h3 class="fw-bold mb-1">@Model.Year Yearly Report</h3>
+    <p class="text-muted mb-3">Category: @(Model.Category switch { "Sunday" => "Normal Offerings (Sunday)", "Wednesday" => "Missions (Wednesday)", "School" => "School", "Loan" => "Principal / Loan", _ => "All Categories" })</p>
 
     <div class="card shadow-sm border-0 mb-4">
         <div class="table-responsive">
@@ -50,11 +88,23 @@
                 <thead class="table-dark">
                     <tr>
                         <th>Month</th>
-                        <th class="text-end">Normal Offerings</th>
-                        <th class="text-end">Missions</th>
-                        <th class="text-end">School</th>
-                        <th class="text-end">Principal</th>
-                        <th class="text-end">All Offerings</th>
+                        @if (Model.Category is "All" or "Sunday")
+                        {
+                            <th class="text-end">Normal Offerings</th>
+                        }
+                        @if (Model.Category is "All" or "Wednesday")
+                        {
+                            <th class="text-end">Missions</th>
+                        }
+                        @if (Model.Category is "All" or "School")
+                        {
+                            <th class="text-end">School</th>
+                        }
+                        @if (Model.Category is "All" or "Loan")
+                        {
+                            <th class="text-end">Principal</th>
+                        }
+                        <th class="text-end">@(Model.Category == "All" ? "All Offerings" : "Filtered Total")</th>
                     </tr>
                 </thead>
 
@@ -63,10 +113,22 @@
                     {
                         <tr>
                             <td>@row.MonthName</td>
-                            <td class="text-end">@row.NormalOfferings.ToString("C")</td>
-                            <td class="text-end">@row.Missions.ToString("C")</td>
-                            <td class="text-end">@row.School.ToString("C")</td>
-                            <td class="text-end">@row.Principal.ToString("C")</td>
+                            @if (Model.Category is "All" or "Sunday")
+                            {
+                                <td class="text-end">@row.NormalOfferings.ToString("C")</td>
+                            }
+                            @if (Model.Category is "All" or "Wednesday")
+                            {
+                                <td class="text-end">@row.Missions.ToString("C")</td>
+                            }
+                            @if (Model.Category is "All" or "School")
+                            {
+                                <td class="text-end">@row.School.ToString("C")</td>
+                            }
+                            @if (Model.Category is "All" or "Loan")
+                            {
+                                <td class="text-end">@row.Principal.ToString("C")</td>
+                            }
                             <td class="text-end fw-bold">@row.MonthlyTotal.ToString("C")</td>
                         </tr>
                     }
@@ -75,10 +137,22 @@
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td>Yearly Total</td>
-                        <td class="text-end">@Model.NormalOfferingTotal.ToString("C")</td>
-                        <td class="text-end">@Model.MissionTotal.ToString("C")</td>
-                        <td class="text-end">@Model.SchoolTotal.ToString("C")</td>
-                        <td class="text-end">@Model.PrincipalTotal.ToString("C")</td>
+                        @if (Model.Category is "All" or "Sunday")
+                        {
+                            <td class="text-end">@Model.NormalOfferingTotal.ToString("C")</td>
+                        }
+                        @if (Model.Category is "All" or "Wednesday")
+                        {
+                            <td class="text-end">@Model.MissionTotal.ToString("C")</td>
+                        }
+                        @if (Model.Category is "All" or "School")
+                        {
+                            <td class="text-end">@Model.SchoolTotal.ToString("C")</td>
+                        }
+                        @if (Model.Category is "All" or "Loan")
+                        {
+                            <td class="text-end">@Model.PrincipalTotal.ToString("C")</td>
+                        }
                         <td class="text-end">@Model.AllOfferingsTotal.ToString("C")</td>
                     </tr>
                 </tfoot>
@@ -89,6 +163,8 @@
 
     <div class="row g-3 mb-4">
 
+        @if (Model.Category is "All" or "Sunday")
+        {
         <div class="col-md-6 col-xl">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
@@ -98,6 +174,10 @@
             </div>
         </div>
 
+        }
+
+        @if (Model.Category is "All" or "Wednesday")
+        {
         <div class="col-md-6 col-xl">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
@@ -107,6 +187,10 @@
             </div>
         </div>
 
+        }
+
+        @if (Model.Category is "All" or "School")
+        {
         <div class="col-md-6 col-xl">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
@@ -116,6 +200,10 @@
             </div>
         </div>
 
+        }
+
+        @if (Model.Category is "All" or "Loan")
+        {
         <div class="col-md-6 col-xl">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
@@ -125,10 +213,12 @@
             </div>
         </div>
 
+        }
+
         <div class="col-md-6 col-xl">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
-                    <p class="text-muted mb-1">All Offerings</p>
+                    <p class="text-muted mb-1">@(Model.Category == "All" ? "All Offerings" : "Filtered Total")</p>
                     <h4 class="fw-bold text-success">@Model.AllOfferingsTotal.ToString("C")</h4>
                 </div>
             </div>

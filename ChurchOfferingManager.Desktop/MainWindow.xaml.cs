@@ -1,15 +1,19 @@
 ﻿
+using ChurchOfferingManager.Models;
+using ChurchOfferingManager.Services;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Web.WebView2.Core;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Web.WebView2.Core;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using Forms = System.Windows.Forms;
+using System.ComponentModel;
 
 namespace ChurchOfferingManager.Desktop;
 
@@ -17,18 +21,23 @@ public partial class MainWindow : Window
 {
     private WebApplication? _webHost;
 
+    private bool _isClosing;
+    private bool _shutdownComplete;
     public MainWindow()
     {
         InitializeComponent();
 
         Loaded += MainWindow_Loaded;
-        Closed += MainWindow_Closed;
+        Closing += MainWindow_Closing;
+        
     }
 
     private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         try
         {
+            WaitForPreviousInstance();
+
             // Use the folder containing the published application files.
             var contentRoot = AppContext.BaseDirectory;
 
@@ -47,6 +56,15 @@ public partial class MainWindow : Window
             builder.Services
                 .AddRazorPages()
                 .AddApplicationPart(appAssembly);
+            builder.Services.AddMemoryCache();
+
+            // Register automatic backup services.
+            builder.Services.AddSingleton<AutoBackupSettingsService>();
+            builder.Services.AddSingleton<AutoBackupService>();
+
+            // Register import services.
+            builder.Services.AddScoped<ExcelImportService>();
+            builder.Services.AddScoped<WordOfferingImportService>();
 
             // Store the database in the user's local AppData folder.
             var appDataFolder = Path.Combine(
@@ -58,16 +76,6 @@ public partial class MainWindow : Window
             var databasePath = Path.Combine(
                 appDataFolder,
                 "churchofferings.db");
-
-            // Copy the existing database into AppData on first launch.
-            var existingDatabase = Path.Combine(
-                contentRoot,
-                "churchofferings.db");
-
-            if (!File.Exists(databasePath) && File.Exists(existingDatabase))
-            {
-                File.Copy(existingDatabase, databasePath);
-            }
 
             // Process a pending database restore before starting the application.
             var backupFolder = Path.Combine(appDataFolder, "Backups");
@@ -190,10 +198,14 @@ public partial class MainWindow : Window
                 });
 
             _webHost = builder.Build();
+
             // Close the desktop window when the web host is asked to stop.
             _webHost.Lifetime.ApplicationStopping.Register(() =>
             {
-                Dispatcher.BeginInvoke(new Action(Close));
+                if (IsVisible)
+                {
+                    Dispatcher.BeginInvoke(new Action(Close));
+                }
             });
 
             _webHost.UseStaticFiles();
@@ -205,8 +217,12 @@ public partial class MainWindow : Window
                 var db = scope.ServiceProvider.GetRequiredService<
                     ChurchOfferingManager.Data.ApplicationDbContext>();
 
-                db.Database.EnsureCreated();
+                await ChurchOfferingManager.Data.DatabaseInitializer
+                    .InitializeAsync(db);
             }
+
+            // Create an automatic backup after the database is ready.
+            RunAutomaticBackup(onStartup: true);
 
             await _webHost.StartAsync();
 
@@ -236,6 +252,26 @@ public partial class MainWindow : Window
 
             await DesktopBrowser.EnsureCoreWebView2Async(environment);
 
+            // Listen for folder-picker requests from the Backup page.
+            DesktopBrowser.CoreWebView2.WebMessageReceived += (webSender, webArgs) =>
+            {
+                if (webArgs.TryGetWebMessageAsString() != "browseBackupFolder")
+                    return;
+
+                using var dialog = new Forms.FolderBrowserDialog
+                {
+                    Description = "Select your automatic backup folder",
+                    UseDescriptionForTitle = true,
+                    ShowNewFolderButton = true
+                };
+
+                if (dialog.ShowDialog() == Forms.DialogResult.OK)
+                {
+                    DesktopBrowser.CoreWebView2.PostWebMessageAsString(
+                        dialog.SelectedPath);
+                }
+            };
+
             DesktopBrowser.Source = new Uri(address);
             LoadingMessage.Visibility = Visibility.Collapsed;
         }
@@ -251,12 +287,135 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void MainWindow_Closed(object? sender, EventArgs e)
+    private static void WaitForPreviousInstance()
     {
-        if (_webHost != null)
+        var arguments = Environment.GetCommandLineArgs();
+        var restartArgumentIndex = Array.FindIndex(
+            arguments,
+            argument => argument.Equals(
+                "--restart-after",
+                StringComparison.OrdinalIgnoreCase));
+
+        if (restartArgumentIndex < 0 ||
+            restartArgumentIndex + 1 >= arguments.Length ||
+            !int.TryParse(arguments[restartArgumentIndex + 1], out var processId))
         {
-            await _webHost.StopAsync();
-            await _webHost.DisposeAsync();
+            return;
+        }
+
+        try
+        {
+            using var previousProcess = Process.GetProcessById(processId);
+            if (!previousProcess.WaitForExit(30000))
+            {
+                throw new InvalidOperationException(
+                    "The previous application instance did not close within 30 seconds.");
+            }
+        }
+        catch (ArgumentException)
+        {
+            // The previous process has already exited.
+        }
+    }
+
+    private void RunAutomaticBackup(bool onStartup)
+    {
+        try
+        {
+            if (_webHost == null)
+                return;
+
+            var settingsService = _webHost.Services
+                .GetRequiredService<AutoBackupSettingsService>();
+
+            var settings = settingsService.Load();
+
+            if (!settings.Enabled)
+                return;
+
+            if (onStartup && !settings.BackupOnStartup)
+                return;
+
+            if (!onStartup && !settings.BackupOnClose)
+                return;
+
+            var backupService = _webHost.Services
+                .GetRequiredService<AutoBackupService>();
+
+            backupService.CreateBackup(settings);
+
+            settings.LastBackup = DateTime.Now;
+            settings.LastBackupStatus =
+                $"Last backup completed successfully: {DateTime.Now:g}";
+
+            settingsService.Save(settings);
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                var settingsService = _webHost!.Services
+                    .GetRequiredService<AutoBackupSettingsService>();
+
+                var settings = settingsService.Load();
+
+                settings.LastBackupStatus =
+                    $"Automatic backup failed: {ex.Message}";
+
+                settingsService.Save(settings);
+            }
+            catch
+            {
+                // Do not let a backup-status error interrupt the application.
+            }
+
+            if (onStartup)
+            {
+                MessageBox.Show(
+                    $"The automatic startup backup failed:\n\n{ex.Message}",
+                    "Automatic Backup Warning",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    private async void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (_shutdownComplete)
+            return;
+
+        e.Cancel = true;
+
+        if (_isClosing)
+            return;
+
+        _isClosing = true;
+
+        try
+        {
+            // Create the automatic backup before shutting down the web host.
+            RunAutomaticBackup(onStartup: false);
+
+            if (_webHost != null)
+            {
+                await _webHost.StopAsync();
+                await _webHost.DisposeAsync();
+                _webHost = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                $"There was a problem shutting down the application:\n\n{ex.Message}",
+                "Shutdown Warning",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+        finally
+        {
+            _shutdownComplete = true;
+            Close();
         }
     }
 }
