@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model ChurchOfferingManager.Pages.AnnualSummaryModel
 
 @{
@@ -67,8 +67,14 @@
                         <option value="All" selected="@(Model.Category == "All")">All Categories</option>
                         <option value="Sunday" selected="@(Model.Category == "Sunday")">Normal Offerings (Sunday)</option>
                         <option value="Wednesday" selected="@(Model.Category == "Wednesday")">Missions (Wednesday)</option>
-                        <option value="School" selected="@(Model.Category == "School")">School</option>
-                        <option value="Loan" selected="@(Model.Category == "Loan")">Principal / Loan</option>
+                        @if (Model.ShowSchool)
+                        {
+                            <option value="School" selected="@(Model.Category == "School")">School</option>
+                        }
+                        @if (Model.ShowLoan)
+                        {
+                            <option value="Loan" selected="@(Model.Category == "Loan")">Principal / Loan</option>
+                        }
                     </select>
                 </div>
             </form>
@@ -96,11 +102,11 @@
                         {
                             <th class="text-end">Missions</th>
                         }
-                        @if (Model.Category is "All" or "School")
+                        @if (Model.ShowSchool && (Model.Category is "All" or "School"))
                         {
                             <th class="text-end">School</th>
                         }
-                        @if (Model.Category is "All" or "Loan")
+                        @if (Model.ShowLoan && (Model.Category is "All" or "Loan"))
                         {
                             <th class="text-end">Principal</th>
                         }
@@ -121,11 +127,11 @@
                             {
                                 <td class="text-end">@row.Missions.ToString("C")</td>
                             }
-                            @if (Model.Category is "All" or "School")
+                            @if (Model.ShowSchool && (Model.Category is "All" or "School"))
                             {
                                 <td class="text-end">@row.School.ToString("C")</td>
                             }
-                            @if (Model.Category is "All" or "Loan")
+                            @if (Model.ShowLoan && (Model.Category is "All" or "Loan"))
                             {
                                 <td class="text-end">@row.Principal.ToString("C")</td>
                             }
@@ -145,11 +151,11 @@
                         {
                             <td class="text-end">@Model.MissionTotal.ToString("C")</td>
                         }
-                        @if (Model.Category is "All" or "School")
+                        @if (Model.ShowSchool && (Model.Category is "All" or "School"))
                         {
                             <td class="text-end">@Model.SchoolTotal.ToString("C")</td>
                         }
-                        @if (Model.Category is "All" or "Loan")
+                        @if (Model.ShowLoan && (Model.Category is "All" or "Loan"))
                         {
                             <td class="text-end">@Model.PrincipalTotal.ToString("C")</td>
                         }
@@ -189,7 +195,7 @@
 
         }
 
-        @if (Model.Category is "All" or "School")
+        @if (Model.ShowSchool && (Model.Category is "All" or "School"))
         {
         <div class="col-md-6 col-xl">
             <div class="card shadow-sm border-0 h-100">
@@ -202,7 +208,7 @@
 
         }
 
-        @if (Model.Category is "All" or "Loan")
+        @if (Model.ShowLoan && (Model.Category is "All" or "Loan"))
         {
         <div class="col-md-6 col-xl">
             <div class="card shadow-sm border-0 h-100">

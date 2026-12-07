@@ -1,6 +1,6 @@
 #define MyAppName "Church Offering Manager"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.2"
+  #define MyAppVersion "1.2.1"
 #endif
 #define MyAppPublisher "Church Offering Manager"
 #define MyAppExeName "ChurchOfferingManager.Desktop.exe"

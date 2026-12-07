@@ -1,4 +1,4 @@
-﻿
+
 @page
 @model IndexModel
 
@@ -10,10 +10,7 @@
                    + Model.LoanTotal
                    + Model.SchoolTotal;
 
-    var sundayPercent = grandTotal > 0 ? Model.SundayTotal / grandTotal * 100 : 0;
-    var wednesdayPercent = grandTotal > 0 ? Model.WednesdayTotal / grandTotal * 100 : 0;
-    var loanPercent = grandTotal > 0 ? Model.LoanTotal / grandTotal * 100 : 0;
-    var schoolPercent = grandTotal > 0 ? Model.SchoolTotal / grandTotal * 100 : 0;
+    var categoryWidth = 12 / (2 + (Model.EnableLoanOffering ? 1 : 0) + (Model.EnableSchoolOffering ? 1 : 0));
 }
 
 <div class="container-fluid py-4">
@@ -44,7 +41,7 @@
             </h1>
 
             <p class="text-white-50 mb-0">
-                Combined contributions across all offering categories
+                Combined contributions across visible offering categories
             </p>
         </div>
     </div>
@@ -93,33 +90,39 @@
                     </div>
                 </div>
 
-                <div class="col-6">
-                    <div class="p-4 rounded-3 bg-light h-100">
-                        <p class="text-muted fw-semibold mb-1">
-                            CHURCH PRINCIPAL — MONTHLY
-                        </p>
-                        <h2 class="fw-bold text-warning mb-1">
-                            @Model.LoanMonthlyTotal.ToString("C")
-                        </h2>
-                        <small class="text-muted">
-                            @Model.CurrentMonthName
-                        </small>
+                @if (Model.EnableLoanOffering)
+                {
+                    <div class="col-6">
+                        <div class="p-4 rounded-3 bg-light h-100">
+                            <p class="text-muted fw-semibold mb-1">
+                                CHURCH PRINCIPAL — MONTHLY
+                            </p>
+                            <h2 class="fw-bold text-warning mb-1">
+                                @Model.LoanMonthlyTotal.ToString("C")
+                            </h2>
+                            <small class="text-muted">
+                                @Model.CurrentMonthName
+                            </small>
+                        </div>
                     </div>
-                </div>
+                }
 
-                <div class="col-6">
-                    <div class="p-4 rounded-3 bg-light h-100">
-                        <p class="text-muted fw-semibold mb-1">
-                            CHURCH PRINCIPAL — YEARLY
-                        </p>
-                        <h2 class="fw-bold text-primary mb-1">
-                            @Model.LoanYearlyTotal.ToString("C")
-                        </h2>
-                        <small class="text-muted">
-                            @Model.CurrentYear
-                        </small>
+                @if (Model.EnableLoanOffering)
+                {
+                    <div class="col-6">
+                        <div class="p-4 rounded-3 bg-light h-100">
+                            <p class="text-muted fw-semibold mb-1">
+                                CHURCH PRINCIPAL — YEARLY
+                            </p>
+                            <h2 class="fw-bold text-primary mb-1">
+                                @Model.LoanYearlyTotal.ToString("C")
+                            </h2>
+                            <small class="text-muted">
+                                @Model.CurrentYear
+                            </small>
+                        </div>
                     </div>
-                </div>
+                }
 
             </div>
         </div>
@@ -133,7 +136,7 @@
 
     <div class="row g-3 mb-5">
 
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-@categoryWidth">
             <div class="card border-0 border-start border-primary border-4 shadow-sm h-100">
                 <div class="card-body p-4">
                     <p class="text-muted mb-2">Sunday Offerings (Yearly)</p>
@@ -145,7 +148,7 @@
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-@categoryWidth">
             <div class="card border-0 border-start border-success border-4 shadow-sm h-100">
                 <div class="card-body p-4">
                     <p class="text-muted mb-2">Wednesday Mission Offerings (Yearly)</p>
@@ -157,29 +160,35 @@
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 border-start border-warning border-4 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <p class="text-muted mb-2">Loan / Principal (Yearly)</p>
-                    <h3 class="fw-bold text-warning mb-2">
-                        @Model.LoanTotal.ToString("C")
-                    </h3>
-                    <small class="text-muted">Loan offerings</small>
+        @if (Model.EnableLoanOffering)
+        {
+            <div class="col-12 col-sm-6 col-xl-@categoryWidth">
+                <div class="card border-0 border-start border-warning border-4 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-2">Loan / Principal (Yearly)</p>
+                        <h3 class="fw-bold text-warning mb-2">
+                            @Model.LoanTotal.ToString("C")
+                        </h3>
+                        <small class="text-muted">Loan offerings</small>
+                    </div>
                 </div>
             </div>
-        </div>
+        }
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 border-start border-info border-4 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <p class="text-muted mb-2">School Offering (Yearly)</p>
-                    <h3 class="fw-bold text-info mb-2">
-                        @Model.SchoolTotal.ToString("C")
-                    </h3>
-                    <small class="text-muted">School contributions</small>
+        @if (Model.EnableSchoolOffering)
+        {
+            <div class="col-12 col-sm-6 col-xl-@categoryWidth">
+                <div class="card border-0 border-start border-info border-4 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-2">School Offering (Yearly)</p>
+                        <h3 class="fw-bold text-info mb-2">
+                            @Model.SchoolTotal.ToString("C")
+                        </h3>
+                        <small class="text-muted">School contributions</small>
+                    </div>
                 </div>
             </div>
-        </div>
+        }
 
     </div>
 
@@ -201,7 +210,7 @@
                 <div class="card-body p-4">
                     <h5 class="fw-bold text-primary">Enter Offering</h5>
                     <p class="text-muted mb-0">
-                        Record a new Sunday, Wednesday, Loan, or School offering.
+                        Record a new offering.
                     </p>
                 </div>
             </a>

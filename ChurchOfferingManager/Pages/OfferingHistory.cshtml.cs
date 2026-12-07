@@ -20,7 +20,13 @@ public class OfferingHistoryModel : PageModel
 
     public async Task OnGetAsync()
     {
+        var settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        var showLoan = settings?.EnableLoanOffering != false;
+        var showSchool = settings?.EnableSchoolOffering != false;
+
         Entries = await _db.OfferingEntries
+            .Where(e => (showLoan || e.OfferingType != "Loan") &&
+                        (showSchool || e.OfferingType != "School"))
             .OrderByDescending(e => e.OfferingDate)
             .ThenByDescending(e => e.Id)
             .ToListAsync();

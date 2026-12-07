@@ -252,23 +252,54 @@ public partial class MainWindow : Window
 
             await DesktopBrowser.EnsureCoreWebView2Async(environment);
 
-            // Listen for folder-picker requests from the Backup page.
             DesktopBrowser.CoreWebView2.WebMessageReceived += (webSender, webArgs) =>
             {
-                if (webArgs.TryGetWebMessageAsString() != "browseBackupFolder")
-                    return;
-
-                using var dialog = new Forms.FolderBrowserDialog
+                var message = webArgs.TryGetWebMessageAsString();
+                if (message == "browseBackupFolder")
                 {
-                    Description = "Select your automatic backup folder",
-                    UseDescriptionForTitle = true,
-                    ShowNewFolderButton = true
-                };
+                    using var dialog = new Forms.FolderBrowserDialog
+                    {
+                        Description = "Select your automatic backup folder",
+                        UseDescriptionForTitle = true,
+                        ShowNewFolderButton = true
+                    };
 
-                if (dialog.ShowDialog() == Forms.DialogResult.OK)
+                    if (dialog.ShowDialog() == Forms.DialogResult.OK)
+                    {
+                        DesktopBrowser.CoreWebView2.PostWebMessageAsString(
+                            dialog.SelectedPath);
+                    }
+                }
+                else if (message == "openSafetyBackupFolder" || message == "openAutomaticBackupFolder")
                 {
-                    DesktopBrowser.CoreWebView2.PostWebMessageAsString(
-                        dialog.SelectedPath);
+                    try
+                    {
+                        string folder;
+                        if (message == "openSafetyBackupFolder")
+                        {
+                            folder = Path.Combine(appDataFolder, "Backups");
+                            Directory.CreateDirectory(folder);
+                        }
+                        else
+                        {
+                            folder = _webHost.Services.GetRequiredService<AutoBackupSettingsService>()
+                                .Load().BackupFolder;
+                            if (string.IsNullOrWhiteSpace(folder))
+                                throw new InvalidOperationException("Save an automatic backup folder in Settings first.");
+                            if (!Directory.Exists(folder))
+                                throw new DirectoryNotFoundException($"The saved automatic backup folder was not found: {folder}");
+                        }
+
+                        Process.Start(new ProcessStartInfo { FileName = folder, UseShellExecute = true });
+                    }
+                    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception or ArgumentException or NotSupportedException)
+                    {
+                        MessageBox.Show(
+                            $"Could not open the backup folder:\n\n{exception.Message}",
+                            "Church Offering Manager",
+                            MessageBoxButton.OK,
+                            MessageBoxImage.Warning);
+                    }
                 }
             };
 
@@ -352,6 +383,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
+            string statusError = "";
             try
             {
                 var settingsService = _webHost!.Services
@@ -360,23 +392,21 @@ public partial class MainWindow : Window
                 var settings = settingsService.Load();
 
                 settings.LastBackupStatus =
-                    $"Automatic backup failed: {ex.Message}";
+                    $"Automatic backup or status update failed: {ex.Message}";
 
                 settingsService.Save(settings);
             }
-            catch
+            catch (Exception statusException) when (statusException is IOException or UnauthorizedAccessException or InvalidOperationException)
             {
-                // Do not let a backup-status error interrupt the application.
+                statusError = $"\n\nThe backup status could not be saved: {statusException.Message}";
             }
 
-            if (onStartup)
-            {
-                MessageBox.Show(
-                    $"The automatic startup backup failed:\n\n{ex.Message}",
-                    "Automatic Backup Warning",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
-            }
+            var backupEvent = onStartup ? "startup" : "shutdown";
+            MessageBox.Show(
+                $"The automatic {backupEvent} backup or its status update failed:\n\n{ex.Message}{statusError}",
+                "Automatic Backup Warning",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
         }
     }
 

@@ -84,8 +84,14 @@
                         <option value="SundayMorning" selected="@(Model.Category == "SundayMorning")">Sunday AM</option>
                         <option value="SundayNight" selected="@(Model.Category == "SundayNight")">Sunday PM</option>
                         <option value="Wednesday" selected="@(Model.Category == "Wednesday")">Wednesday</option>
-                        <option value="Loan" selected="@(Model.Category == "Loan")">Loan / Principal</option>
-                        <option value="School" selected="@(Model.Category == "School")">School Offering</option>
+                        @if (Model.EnableLoanOffering)
+                        {
+                            <option value="Loan" selected="@(Model.Category == "Loan")">Loan / Principal</option>
+                        }
+                        @if (Model.EnableSchoolOffering)
+                        {
+                            <option value="School" selected="@(Model.Category == "School")">School Offering</option>
+                        }
                     </select>
                 </div>
 
@@ -179,7 +185,7 @@
 
     <div class="row g-3 mb-4">
 
-        @if (Model.Category is "All" or "Loan")
+        @if (Model.EnableLoanOffering && (Model.Category is "All" or "Loan"))
         {
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100">
@@ -193,7 +199,7 @@
         </div>
         }
 
-        @if (Model.Category is "All" or "School")
+        @if (Model.EnableSchoolOffering && (Model.Category is "All" or "School"))
         {
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100">

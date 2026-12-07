@@ -21,10 +21,11 @@ A locally hosted Windows application for recording church offerings, reviewing h
 ### Settings and data management
 
 - Set the church name and upload a PNG, JPG, or WEBP logo.
-- Independently enable or disable Loan and School offerings for new entries and imports. Existing records remain editable and visible in history and reports.
+- Independently enable or disable Loan and School offerings. Disabled types cannot be entered or imported and are hidden from history, dashboard, statistics, reports, exports, and their totals. Existing records are preserved and reappear when the type is re-enabled.
 - Independently show or hide the navigation-bar logo and church name. Printed and PDF reports have separate branding controls.
-- Download a database backup or configure automatic backups on startup and/or shutdown, including a retention limit.
-- Restore a database backup; a safety backup is created before the restore and a restart completes it.
+- Download a database backup or configure automatic backups on startup and/or shutdown, including a retention limit. Enable automatic backups, choose the events and folder, and save the settings; the latest backup status appears in Settings. Desktop shortcuts open the local safety-backup folder and the saved automatic-backup folder; downloads go to the location chosen in the download dialog.
+- Restore a database backup; a safety backup is created first. After the backup is validated and prepared, use the restart button in the Restore Database section to apply it. Changes made before restarting are replaced by the restored backup.
+- Wipe the database from the Settings danger zone after typing the confirmation. This immediately clears offering records and church settings, after saving a safety database backup in the local Backups folder. Existing backups, automatic backup settings, and uploaded logo files remain on disk. A pending restore must be completed first.
 - Preview and import offerings using a standard CSV template. Legacy Excel and Word imports are available for specific older formats.
 
 ## Importing offerings

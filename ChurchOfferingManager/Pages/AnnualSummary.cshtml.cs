@@ -1,5 +1,6 @@
 
 using ChurchOfferingManager.Data;
+using ChurchOfferingManager.Models;
 using ChurchOfferingManager.Services;
 using ClosedXML.Excel;
 using Microsoft.AspNetCore.Mvc;
@@ -33,6 +34,9 @@ public class AnnualSummaryModel : PageModel
     public List<int> AvailableYears { get; set; } = new();
 
     public ReportBranding Branding { get; private set; } = new(null, null, null);
+    public ChurchSettings? Settings { get; private set; }
+    public bool ShowSchool => Settings?.EnableSchoolOffering != false;
+    public bool ShowLoan => Settings?.EnableLoanOffering != false;
 
     public List<MonthlySummaryRow> MonthlyRows { get; set; } = new();
 
@@ -108,8 +112,8 @@ public class AnnualSummaryModel : PageModel
                             columns.RelativeColumn(1.5f);
                             columns.RelativeColumn();
                             columns.RelativeColumn();
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
+                            if (ShowSchool) columns.RelativeColumn();
+                            if (ShowLoan) columns.RelativeColumn();
                             columns.RelativeColumn();
                         });
 
@@ -118,8 +122,8 @@ public class AnnualSummaryModel : PageModel
                             header.Cell().Element(HeaderStyle).Text("Month");
                             header.Cell().Element(HeaderStyle).AlignRight().Text("Missions");
                             header.Cell().Element(HeaderStyle).AlignRight().Text("Normal Offerings");
-                            header.Cell().Element(HeaderStyle).AlignRight().Text("School");
-                            header.Cell().Element(HeaderStyle).AlignRight().Text("Principal");
+                            if (ShowSchool) header.Cell().Element(HeaderStyle).AlignRight().Text("School");
+                            if (ShowLoan) header.Cell().Element(HeaderStyle).AlignRight().Text("Principal");
                             header.Cell().Element(HeaderStyle).AlignRight().Text("Monthly Total");
                         });
 
@@ -128,16 +132,16 @@ public class AnnualSummaryModel : PageModel
                             table.Cell().Element(CellStyle).Text(row.MonthName);
                             table.Cell().Element(CellStyle).AlignRight().Text(row.Missions.ToString("C"));
                             table.Cell().Element(CellStyle).AlignRight().Text(row.NormalOfferings.ToString("C"));
-                            table.Cell().Element(CellStyle).AlignRight().Text(row.School.ToString("C"));
-                            table.Cell().Element(CellStyle).AlignRight().Text(row.Principal.ToString("C"));
+                            if (ShowSchool) table.Cell().Element(CellStyle).AlignRight().Text(row.School.ToString("C"));
+                            if (ShowLoan) table.Cell().Element(CellStyle).AlignRight().Text(row.Principal.ToString("C"));
                             table.Cell().Element(CellStyle).AlignRight().Text(row.MonthlyTotal.ToString("C"));
                         }
 
                         table.Cell().Element(TotalStyle).Text("YEARLY TOTAL");
                         table.Cell().Element(TotalStyle).AlignRight().Text(MissionTotal.ToString("C"));
                         table.Cell().Element(TotalStyle).AlignRight().Text(NormalOfferingTotal.ToString("C"));
-                        table.Cell().Element(TotalStyle).AlignRight().Text(SchoolTotal.ToString("C"));
-                        table.Cell().Element(TotalStyle).AlignRight().Text(PrincipalTotal.ToString("C"));
+                        if (ShowSchool) table.Cell().Element(TotalStyle).AlignRight().Text(SchoolTotal.ToString("C"));
+                        if (ShowLoan) table.Cell().Element(TotalStyle).AlignRight().Text(PrincipalTotal.ToString("C"));
                         table.Cell().Element(TotalStyle).AlignRight().Text(AllOfferingsTotal.ToString("C"));
                     });
                 });
@@ -192,23 +196,20 @@ public class AnnualSummaryModel : PageModel
         if (result is not PageResult)
             return result;
 
-        var churchSettings = await _db.ChurchSettings
-    .AsNoTracking()
-    .FirstOrDefaultAsync();
-
-        string churchName = string.IsNullOrWhiteSpace(churchSettings?.ChurchName)
+        string churchName = string.IsNullOrWhiteSpace(Settings?.ChurchName)
             ? "Church"
-            : churchSettings.ChurchName.Trim();
+            : Settings.ChurchName.Trim();
 
         using var workbook = new XLWorkbook();
 
         var worksheet = workbook.Worksheets.Add("Yearly Report");
+        int lastColumn = 4 + (ShowSchool ? 1 : 0) + (ShowLoan ? 1 : 0);
 
         // Church branding
-        if (churchSettings?.ShowBranding != false)
+        if (Settings?.ShowBranding != false)
         {
             worksheet.Cell("A1").Value = $"{churchName} Offering Manager";
-            worksheet.Range("A1:F1").Merge();
+            worksheet.Range(1, 1, 1, lastColumn).Merge();
 
             worksheet.Cell("A1").Style.Font.Bold = true;
             worksheet.Cell("A1").Style.Font.FontSize = 16;
@@ -218,7 +219,7 @@ public class AnnualSummaryModel : PageModel
 
         // Report heading
         worksheet.Cell("A2").Value = "YEARLY OFFERING REPORT";
-        worksheet.Range("A2:F2").Merge();
+        worksheet.Range(2, 1, 2, lastColumn).Merge();
 
         worksheet.Cell("A2").Style.Font.Bold = true;
         worksheet.Cell("A2").Style.Font.FontSize = 18;
@@ -226,20 +227,21 @@ public class AnnualSummaryModel : PageModel
             XLAlignmentHorizontalValues.Center;
 
         worksheet.Cell("A3").Value = Year;
-        worksheet.Range("A3:F3").Merge();
+        worksheet.Range(3, 1, 3, lastColumn).Merge();
 
         worksheet.Cell("A3").Style.Font.Bold = true;
         worksheet.Cell("A3").Style.Alignment.Horizontal =
             XLAlignmentHorizontalValues.Center;
 
-        worksheet.Cell("A4").Value = "Month";
-        worksheet.Cell("B4").Value = "Missions";
-        worksheet.Cell("C4").Value = "Normal Offerings";
-        worksheet.Cell("D4").Value = "School";
-        worksheet.Cell("E4").Value = "Principal";
-        worksheet.Cell("F4").Value = "Monthly Total";
+        int columnNumber = 1;
+        worksheet.Cell(4, columnNumber++).Value = "Month";
+        worksheet.Cell(4, columnNumber++).Value = "Missions";
+        worksheet.Cell(4, columnNumber++).Value = "Normal Offerings";
+        if (ShowSchool) worksheet.Cell(4, columnNumber++).Value = "School";
+        if (ShowLoan) worksheet.Cell(4, columnNumber++).Value = "Principal";
+        worksheet.Cell(4, columnNumber).Value = "Monthly Total";
 
-        var header = worksheet.Range("A4:F4");
+        var header = worksheet.Range(4, 1, 4, lastColumn);
 
         header.Style.Font.Bold = true;
         header.Style.Fill.BackgroundColor = XLColor.LightGray;
@@ -250,29 +252,31 @@ public class AnnualSummaryModel : PageModel
 
         foreach (var row in MonthlyRows)
         {
-            worksheet.Cell(rowNumber, 1).Value = row.MonthName;
-            worksheet.Cell(rowNumber, 2).Value = row.Missions;
-            worksheet.Cell(rowNumber, 3).Value = row.NormalOfferings;
-            worksheet.Cell(rowNumber, 4).Value = row.School;
-            worksheet.Cell(rowNumber, 5).Value = row.Principal;
-            worksheet.Cell(rowNumber, 6).Value = row.MonthlyTotal;
+            columnNumber = 1;
+            worksheet.Cell(rowNumber, columnNumber++).Value = row.MonthName;
+            worksheet.Cell(rowNumber, columnNumber++).Value = row.Missions;
+            worksheet.Cell(rowNumber, columnNumber++).Value = row.NormalOfferings;
+            if (ShowSchool) worksheet.Cell(rowNumber, columnNumber++).Value = row.School;
+            if (ShowLoan) worksheet.Cell(rowNumber, columnNumber++).Value = row.Principal;
+            worksheet.Cell(rowNumber, columnNumber).Value = row.MonthlyTotal;
 
             rowNumber++;
         }
 
-        worksheet.Cell(rowNumber, 1).Value = "YEARLY TOTAL";
-        worksheet.Cell(rowNumber, 2).Value = MissionTotal;
-        worksheet.Cell(rowNumber, 3).Value = NormalOfferingTotal;
-        worksheet.Cell(rowNumber, 4).Value = SchoolTotal;
-        worksheet.Cell(rowNumber, 5).Value = PrincipalTotal;
-        worksheet.Cell(rowNumber, 6).Value = AllOfferingsTotal;
+        columnNumber = 1;
+        worksheet.Cell(rowNumber, columnNumber++).Value = "YEARLY TOTAL";
+        worksheet.Cell(rowNumber, columnNumber++).Value = MissionTotal;
+        worksheet.Cell(rowNumber, columnNumber++).Value = NormalOfferingTotal;
+        if (ShowSchool) worksheet.Cell(rowNumber, columnNumber++).Value = SchoolTotal;
+        if (ShowLoan) worksheet.Cell(rowNumber, columnNumber++).Value = PrincipalTotal;
+        worksheet.Cell(rowNumber, columnNumber).Value = AllOfferingsTotal;
 
-        var totals = worksheet.Range(rowNumber, 1, rowNumber, 6);
+        var totals = worksheet.Range(rowNumber, 1, rowNumber, lastColumn);
 
         totals.Style.Font.Bold = true;
         totals.Style.Fill.BackgroundColor = XLColor.LightGray;
 
-        worksheet.Range(5, 2, rowNumber, 6)
+        worksheet.Range(5, 2, rowNumber, lastColumn)
             .Style.NumberFormat.Format = "$#,##0.00";
 
         worksheet.Columns().AdjustToContents();
@@ -291,7 +295,13 @@ public class AnnualSummaryModel : PageModel
 
     public async Task<IActionResult> OnGetAsync()
     {
+        Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
         Branding = await ReportBranding.LoadAsync(_db, _environment);
+
+        if ((Category == "School" && !ShowSchool) || (Category == "Loan" && !ShowLoan))
+        {
+            Category = "All";
+        }
 
         AvailableYears = await _db.OfferingEntries
             .AsNoTracking()
@@ -324,6 +334,11 @@ public class AnnualSummaryModel : PageModel
         var entriesQuery = _db.OfferingEntries
             .AsNoTracking()
             .Where(e => e.OfferingDate.Year == Year);
+
+        if (!ShowSchool)
+            entriesQuery = entriesQuery.Where(e => e.OfferingType != "School");
+        if (!ShowLoan)
+            entriesQuery = entriesQuery.Where(e => e.OfferingType != "Loan");
 
         if (Category == "Sunday")
         {

@@ -67,7 +67,7 @@
                 </div>
 
                 <h5 class="fw-semibold">Optional Offering Types</h5>
-                <p class="form-text">Disable a type to prevent new entries. Existing records remain available in history and reports.</p>
+                <p class="form-text">Disabled types cannot be entered or imported and are hidden from history, dashboard, statistics, and reports, including totals and exports. Existing records are preserved and become visible again when re-enabled.</p>
                 <div class="form-check form-switch mb-2">
                     <input asp-for="EnableLoanOffering" class="form-check-input" />
                     <label asp-for="EnableLoanOffering" class="form-check-label">Enable Loan / Principal offerings</label>
@@ -142,20 +142,6 @@
                 Back up, restore, or import your church offering records.
             </p>
 
-            @if (!string.IsNullOrEmpty(Model.RestoreErrorMessage))
-            {
-                <div class="alert alert-danger">@Model.RestoreErrorMessage</div>
-            }
-            @if (!string.IsNullOrEmpty(Model.RestoreMessage))
-            {
-                <div class="alert alert-success">@Model.RestoreMessage</div>
-                <form method="post" action="/Restore?handler=Restart" class="mb-4">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-primary">
-                        <i class="bi bi-arrow-clockwise"></i> Restart Application to Complete Restore
-                    </button>
-                </form>
-            }
             @if (!string.IsNullOrEmpty(Model.ImportErrorMessage))
             {
                 <div class="alert alert-warning">@Model.ImportErrorMessage</div>
@@ -164,19 +150,25 @@
             {
                 <div class="alert alert-success">@Model.ImportSuccessMessage</div>
             }
-            @if (!string.IsNullOrEmpty(Model.BackupSuccessMessage))
-            {
-                <div class="alert alert-success">@Model.BackupSuccessMessage</div>
-            }
-
             <section class="border rounded p-3 mb-4" id="backup-database">
                 <h5 class="fw-semibold"><i class="bi bi-database me-2"></i>Backup Database</h5>
+                @if (!string.IsNullOrEmpty(Model.BackupErrorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">@Model.BackupErrorMessage</div>
+                }
+                @if (!string.IsNullOrEmpty(Model.BackupSuccessMessage))
+                {
+                    <div class="alert alert-success" role="status">@Model.BackupSuccessMessage</div>
+                }
                 <p class="text-muted">
                     Download a database copy or configure automatic backups on application startup and shutdown.
                 </p>
+                <p role="status"><strong>Automatic backup status:</strong> @Model.BackupSettings.LastBackupStatus</p>
                 <a asp-page="/Backup" asp-page-handler="Download" class="btn btn-primary mb-3">
                     <i class="bi bi-download me-1"></i> Download Backup
                 </a>
+                <button type="button" class="btn btn-outline-secondary mb-3" id="openSafetyBackupFolder">Open Safety Backups Folder</button>
+                <div class="form-text mb-3">Safety backups from restores and database wipes are stored in this local folder. Downloaded backups are saved wherever you choose in the download dialog.</div>
                 <form method="post" action="/Backup?handler=SaveSettings">
                     @Html.AntiForgeryToken()
                     <div asp-validation-summary="All" class="text-danger mb-3"></div>
@@ -191,7 +183,8 @@
                             <input name="Settings.BackupFolder" id="backupFolder" value="@Model.BackupSettings.BackupFolder" class="form-control" placeholder="Select a backup folder" />
                             <button type="button" class="btn btn-outline-secondary" id="browseBackupFolder">Browse</button>
                         </div>
-                        <div class="form-text">Choose a folder for automatic backups, such as a cloud-synced folder.</div>
+                        <div class="form-text">Choose a folder for automatic backups, such as a cloud-synced folder. Save settings before opening a newly selected folder.</div>
+                        <button type="button" class="btn btn-outline-secondary mt-2" id="openAutomaticBackupFolder">Open Saved Automatic Backups Folder</button>
                     </div>
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="backupOnStartup" name="Settings.BackupOnStartup" value="true" checked="@(Model.BackupSettings.BackupOnStartup)" />
@@ -213,6 +206,23 @@
 
             <section class="border rounded p-3 mb-4" id="restore-database">
                 <h5 class="fw-semibold"><i class="bi bi-arrow-counterclockwise me-2"></i>Restore Database</h5>
+                @if (!string.IsNullOrEmpty(Model.RestoreErrorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">@Model.RestoreErrorMessage</div>
+                }
+                @if (!string.IsNullOrEmpty(Model.RestoreMessage) || Model.HasPendingRestore)
+                {
+                    <div class="alert alert-success" role="status">
+                        @(Model.RestoreMessage ?? "A validated backup is ready to restore. The current database has not been changed. Restart the application to complete the restore.")
+                    </div>
+                    <form method="post" action="/Restore?handler=Restart" class="mb-4">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-arrow-clockwise"></i> Restart Application to Complete Restore
+                        </button>
+                    </form>
+                    <p class="text-muted">Changes made before restarting will be replaced by the restored backup.</p>
+                }
                 <div class="alert alert-warning">
                     <strong>Important:</strong> Restoring replaces the current offering records. A safety backup will be created first.
                 </div>
@@ -230,10 +240,10 @@
                 </form>
             </section>
 
-            <section class="border rounded p-3" id="import-old-offerings">
+            <section class="border rounded p-3 mb-4" id="import-old-offerings">
                 <h5 class="fw-semibold">Import Offerings</h5>
                 <h6>Standard CSV Import</h6>
-                <p class="text-muted">Download the template and add up to 200 offerings per file. Use UTF-8, dates in YYYY-MM-DD format, and positive amounts with a decimal point. Types: SundayMorning, SundayNight, Wednesday, Loan, or School. Sunday and Wednesday offerings must use the matching service day.</p>
+                <p class="text-muted">Download the template and add up to 200 offerings per file. Use UTF-8, dates in YYYY-MM-DD format, and positive amounts with a decimal point. Types: SundayMorning, SundayNight, Wednesday@(Model.EnableLoanOffering ? ", Loan" : "")@(Model.EnableSchoolOffering ? ", School" : ""). Sunday and Wednesday offerings must use the matching service day.</p>
                 <a asp-page="/ImportExcel" asp-page-handler="CsvTemplate" class="btn btn-outline-primary mb-3">Download CSV Template</a>
                 <form method="post" action="/ImportExcel?handler=PreviewCsv" enctype="multipart/form-data" class="mb-4">
                     @Html.AntiForgeryToken()
@@ -342,6 +352,33 @@
                     </form>
                 }
             </section>
+
+            <section class="border border-danger rounded p-3" id="wipe-database">
+                <h5 class="fw-bold text-danger">Danger Zone: Wipe Database</h5>
+                @if (!string.IsNullOrEmpty(Model.WipeErrorMessage))
+                {
+                    <div class="alert alert-danger" role="alert">@Model.WipeErrorMessage</div>
+                }
+                @if (!string.IsNullOrEmpty(Model.WipeSuccessMessage))
+                {
+                    <div class="alert alert-success" role="status">@Model.WipeSuccessMessage</div>
+                }
+                <div class="alert alert-danger">
+                    <strong>Warning: this immediately deletes all offering records and resets church settings, including the logo selection and optional offering switches.</strong>
+                    A safety database backup is created first. Existing backup files, automatic backup settings, and uploaded logo files are not deleted.
+                    Restore the safety backup to recover the database.
+                </div>
+                @if (Model.HasPendingRestore)
+                {
+                    <p class="text-danger">Complete the pending restore before wiping the database.</p>
+                }
+                <form method="post" action="/WipeDatabase" onsubmit="return confirm('FINAL WARNING: Delete all offering records and reset church settings now? A safety database backup will be created first.');">
+                    @Html.AntiForgeryToken()
+                    <label class="form-label fw-bold" for="wipeConfirmation">Type WIPE DATABASE to confirm</label>
+                    <input class="form-control mb-3" id="wipeConfirmation" name="Confirmation" autocomplete="off" required />
+                    <button type="submit" class="btn btn-danger" disabled="@Model.HasPendingRestore">Wipe Database Now</button>
+                </form>
+            </section>
         </div>
     </div>
 
@@ -355,6 +392,16 @@
                     window.chrome.webview.postMessage("browseBackupFolder");
                 } else {
                     alert("Folder browsing is only available in the desktop application.");
+                }
+            });
+        }
+
+        for (const id of ["openSafetyBackupFolder", "openAutomaticBackupFolder"]) {
+            document.getElementById(id).addEventListener("click", () => {
+                if (window.chrome && window.chrome.webview) {
+                    window.chrome.webview.postMessage(id);
+                } else {
+                    alert("Opening backup folders is only available in the desktop application.");
                 }
             });
         }

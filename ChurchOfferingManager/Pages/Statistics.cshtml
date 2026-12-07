@@ -1,10 +1,11 @@
-﻿@page
+@page
 @model ChurchOfferingManager.Pages.StatisticsModel
 
 @{
     ViewData["Title"] = "Statistics";
 
     var grandTotal = Model.GrandTotal;
+    var categoryWidth = 12 / (2 + (Model.EnableLoanOffering ? 1 : 0) + (Model.EnableSchoolOffering ? 1 : 0));
 }
 
 <div class="container-fluid py-4">
@@ -56,7 +57,7 @@
     <!-- Category Totals -->
     <div class="row g-3 mb-4">
 
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-@categoryWidth">
             <div class="card border-0 border-start border-primary border-4 shadow-sm h-100">
                 <div class="card-body p-4">
                     <p class="text-muted mb-1">Sunday Offerings</p>
@@ -67,7 +68,7 @@
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-@categoryWidth">
             <div class="card border-0 border-start border-success border-4 shadow-sm h-100">
                 <div class="card-body p-4">
                     <p class="text-muted mb-1">Wednesday Missions</p>
@@ -78,27 +79,33 @@
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 border-start border-warning border-4 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <p class="text-muted mb-1">Loan / Principal</p>
-                    <h3 class="fw-bold text-warning mb-0">
-                        @Model.LoanTotal.ToString("C")
-                    </h3>
+        @if (Model.EnableLoanOffering)
+        {
+            <div class="col-12 col-sm-6 col-xl-@categoryWidth">
+                <div class="card border-0 border-start border-warning border-4 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-1">Loan / Principal</p>
+                        <h3 class="fw-bold text-warning mb-0">
+                            @Model.LoanTotal.ToString("C")
+                        </h3>
+                    </div>
                 </div>
             </div>
-        </div>
+        }
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card border-0 border-start border-info border-4 shadow-sm h-100">
-                <div class="card-body p-4">
-                    <p class="text-muted mb-1">School Offering</p>
-                    <h3 class="fw-bold text-info mb-0">
-                        @Model.SchoolTotal.ToString("C")
-                    </h3>
+        @if (Model.EnableSchoolOffering)
+        {
+            <div class="col-12 col-sm-6 col-xl-@categoryWidth">
+                <div class="card border-0 border-start border-info border-4 shadow-sm h-100">
+                    <div class="card-body p-4">
+                        <p class="text-muted mb-1">School Offering</p>
+                        <h3 class="fw-bold text-info mb-0">
+                            @Model.SchoolTotal.ToString("C")
+                        </h3>
+                    </div>
                 </div>
             </div>
-        </div>
+        }
 
     </div>
 
@@ -117,8 +124,14 @@
                             <th>Month</th>
                             <th class="text-end">Sunday</th>
                             <th class="text-end">Wednesday</th>
-                            <th class="text-end">Loan</th>
-                            <th class="text-end">School</th>
+                            @if (Model.EnableLoanOffering)
+                            {
+                                <th class="text-end">Loan</th>
+                            }
+                            @if (Model.EnableSchoolOffering)
+                            {
+                                <th class="text-end">School</th>
+                            }
                             <th class="text-end">Total</th>
                         </tr>
                     </thead>
@@ -129,8 +142,14 @@
                                 <td class="fw-semibold">@month.Month</td>
                                 <td class="text-end">@month.Sunday.ToString("C")</td>
                                 <td class="text-end">@month.Wednesday.ToString("C")</td>
-                                <td class="text-end">@month.Loan.ToString("C")</td>
-                                <td class="text-end">@month.School.ToString("C")</td>
+                                @if (Model.EnableLoanOffering)
+                                {
+                                    <td class="text-end">@month.Loan.ToString("C")</td>
+                                }
+                                @if (Model.EnableSchoolOffering)
+                                {
+                                    <td class="text-end">@month.School.ToString("C")</td>
+                                }
                                 <td class="text-end fw-bold">@month.Total.ToString("C")</td>
                             </tr>
                         }
@@ -140,8 +159,14 @@
                             <td>Year Total</td>
                             <td class="text-end">@Model.SundayTotal.ToString("C")</td>
                             <td class="text-end">@Model.WednesdayTotal.ToString("C")</td>
-                            <td class="text-end">@Model.LoanTotal.ToString("C")</td>
-                            <td class="text-end">@Model.SchoolTotal.ToString("C")</td>
+                            @if (Model.EnableLoanOffering)
+                            {
+                                <td class="text-end">@Model.LoanTotal.ToString("C")</td>
+                            }
+                            @if (Model.EnableSchoolOffering)
+                            {
+                                <td class="text-end">@Model.SchoolTotal.ToString("C")</td>
+                            }
                             <td class="text-end">@Model.GrandTotal.ToString("C")</td>
                         </tr>
                     </tfoot>
@@ -172,7 +197,7 @@
                         {
                             <tr>
                                 <td colspan="3" class="text-center text-muted py-4">
-                                    No offerings have been recorded yet.
+                                    No visible offerings have been recorded yet.
                                 </td>
                             </tr>
                         }

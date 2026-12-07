@@ -1,5 +1,6 @@
 
 using ChurchOfferingManager.Data;
+using ChurchOfferingManager.Models;
 using ChurchOfferingManager.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -40,6 +41,12 @@ public class MonthlyReportsModel : PageModel
     public string MonthName { get; set; } = "";
 
     public ReportBranding Branding { get; private set; } = new(null, null, null);
+    private ChurchSettings? Settings { get; set; }
+    public bool EnableLoanOffering => Settings?.EnableLoanOffering != false;
+    public bool EnableSchoolOffering => Settings?.EnableSchoolOffering != false;
+    private bool ShowLoan => EnableLoanOffering && (Category is "All" or "Loan");
+    private bool ShowSchool => EnableSchoolOffering && (Category is "All" or "School");
+    private bool ShowWeekly => Category is "All" or "SundayMorning" or "SundayNight" or "Wednesday";
 
     public List<WeeklyOfferingRow> WeeklyRows { get; set; } = new();
 
@@ -74,6 +81,13 @@ public class MonthlyReportsModel : PageModel
             return BadRequest();
         }
 
+        Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        if ((Category == "Loan" && !EnableLoanOffering) ||
+            (Category == "School" && !EnableSchoolOffering))
+        {
+            Category = "All";
+        }
+
         MonthName = new DateTime(Year, Month, 1).ToString("MMMM yyyy");
         Branding = await ReportBranding.LoadAsync(_db, _environment);
 
@@ -85,6 +99,10 @@ public class MonthlyReportsModel : PageModel
             .Where(e => e.OfferingDate >= startDate &&
                         e.OfferingDate < endDate);
 
+        if (!EnableLoanOffering)
+            entriesQuery = entriesQuery.Where(e => e.OfferingType != "Loan");
+        if (!EnableSchoolOffering)
+            entriesQuery = entriesQuery.Where(e => e.OfferingType != "School");
         if (Category != "All")
         {
             entriesQuery = entriesQuery.Where(e => e.OfferingType == Category);
@@ -131,14 +149,28 @@ public class MonthlyReportsModel : PageModel
     }
 
 
+    private List<(string Heading, Func<WeeklyOfferingRow, decimal> Value, decimal Total)> GetWeeklyColumns()
+    {
+        var columns = new List<(string, Func<WeeklyOfferingRow, decimal>, decimal)>();
+        if (Category is "All" or "SundayMorning")
+            columns.Add(("Sunday AM", row => row.SundayMorning, SundayMorningTotal));
+        if (Category is "All" or "SundayNight")
+            columns.Add(("Sunday PM", row => row.SundayNight, SundayNightTotal));
+        if (Category is "All" or "SundayMorning" or "SundayNight")
+            columns.Add(("Sunday Total", row => row.SundayTotal, SundayTotal));
+        if (Category is "All" or "Wednesday")
+            columns.Add(("Wednesday", row => row.Wednesday, WednesdayTotal));
+        return columns;
+    }
+
     public async Task<IActionResult> OnGetExportPdfAsync()
     {
-        // Load the same report data used by the Monthly Reports page.
         var result = await OnGetAsync();
 
         if (result is not PageResult)
             return result;
 
+        var weeklyColumns = GetWeeklyColumns();
         QuestPDF.Settings.License = LicenseType.Community;
 
         byte[]? logoBytes = Branding.LogoPath != null
@@ -183,46 +215,45 @@ public class MonthlyReportsModel : PageModel
 
                 page.Content().Column(column =>
                 {
-                    column.Item().Table(table =>
+                    if (ShowWeekly)
                     {
-                        table.ColumnsDefinition(columns =>
+                        column.Item().Table(table =>
                         {
-                            columns.RelativeColumn(2);
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.RelativeColumn(2);
+                                foreach (var _ in weeklyColumns)
+                                    columns.RelativeColumn();
+                            });
+
+                            table.Header(header =>
+                            {
+                                header.Cell().Text("Week").Bold();
+                                foreach (var item in weeklyColumns)
+                                    header.Cell().AlignRight().Text(item.Heading).Bold();
+                            });
+
+                            foreach (var row in WeeklyRows)
+                            {
+                                table.Cell().Text($"Week {row.WeekNumber}");
+                                foreach (var item in weeklyColumns)
+                                    table.Cell().AlignRight().Text(item.Value(row).ToString("C"));
+                            }
+
+                            table.Cell().Text("Monthly Total").Bold();
+                            foreach (var item in weeklyColumns)
+                                table.Cell().AlignRight().Text(item.Total.ToString("C")).Bold();
                         });
+                    }
 
-                        table.Header(header =>
-                        {
-                            header.Cell().Text("Week").Bold();
-                            header.Cell().AlignRight().Text("Sunday AM").Bold();
-                            header.Cell().AlignRight().Text("Sunday PM").Bold();
-                            header.Cell().AlignRight().Text("Sunday Total").Bold();
-                            header.Cell().AlignRight().Text("Wednesday").Bold();
-                        });
-
-                        foreach (var row in WeeklyRows)
-                        {
-                            table.Cell().Text($"Week {row.WeekNumber}");
-                            table.Cell().AlignRight().Text(row.SundayMorning.ToString("C"));
-                            table.Cell().AlignRight().Text(row.SundayNight.ToString("C"));
-                            table.Cell().AlignRight().Text(row.SundayTotal.ToString("C"));
-                            table.Cell().AlignRight().Text(row.Wednesday.ToString("C"));
-                        }
-
-                        table.Cell().Text("Monthly Total").Bold();
-                        table.Cell().AlignRight().Text(SundayMorningTotal.ToString("C")).Bold();
-                        table.Cell().AlignRight().Text(SundayNightTotal.ToString("C")).Bold();
-                        table.Cell().AlignRight().Text(SundayTotal.ToString("C")).Bold();
-                        table.Cell().AlignRight().Text(WednesdayTotal.ToString("C")).Bold();
-                    });
-
-                    column.Item().PaddingTop(25).Text("Additional Offerings").FontSize(14).Bold();
-
-                    column.Item().PaddingTop(8).Text($"Loan / Principal: {LoanTotal:C}");
-                    column.Item().Text($"School Offering: {SchoolTotal:C}");
+                    if (ShowLoan || ShowSchool)
+                    {
+                        column.Item().PaddingTop(25).Text("Additional Offerings").FontSize(14).Bold();
+                        if (ShowLoan)
+                            column.Item().PaddingTop(8).Text($"Loan / Principal: {LoanTotal:C}");
+                        if (ShowSchool)
+                            column.Item().PaddingTop(8).Text($"School Offering: {SchoolTotal:C}");
+                    }
 
                     column.Item()
                         .PaddingTop(15)
@@ -252,20 +283,17 @@ public class MonthlyReportsModel : PageModel
         if (result is not PageResult)
             return result;
 
-        var churchSettings = await _db.ChurchSettings
-            .AsNoTracking()
-            .FirstOrDefaultAsync();
-
-        string churchName = string.IsNullOrWhiteSpace(churchSettings?.ChurchName)
+        var weeklyColumns = GetWeeklyColumns();
+        string churchName = string.IsNullOrWhiteSpace(Settings?.ChurchName)
             ? "Church"
-            : churchSettings.ChurchName.Trim();
+            : Settings.ChurchName.Trim();
 
         using var workbook = new XLWorkbook();
 
         var worksheet = workbook.Worksheets.Add("Monthly Report");
 
         // Report heading
-        if (churchSettings?.ShowBranding != false)
+        if (Settings?.ShowBranding != false)
         {
             worksheet.Cell("A1").Value = $"{churchName} Offering Manager";
             worksheet.Range("A1:E1").Merge();
@@ -278,69 +306,68 @@ public class MonthlyReportsModel : PageModel
         worksheet.Cell("A2").Style.Font.Bold = true;
         worksheet.Cell("A2").Style.Font.FontSize = 14;
 
-        // Column headings
-        worksheet.Cell("A4").Value = "Week";
-        worksheet.Cell("B4").Value = "Sunday AM";
-        worksheet.Cell("C4").Value = "Sunday PM";
-        worksheet.Cell("D4").Value = "Sunday Total";
-        worksheet.Cell("E4").Value = "Wednesday";
-
-        worksheet.Range("A4:E4").Style.Font.Bold = true;
-        worksheet.Range("A4:E4").Style.Fill.BackgroundColor = XLColor.LightGray;
-
-        // Weekly data
-        int rowNumber = 5;
-
-        foreach (var row in WeeklyRows)
+        int rowNumber = 4;
+        if (ShowWeekly)
         {
-            worksheet.Cell(rowNumber, 1).Value = $"Week {row.WeekNumber}";
-            worksheet.Cell(rowNumber, 2).Value = row.SundayMorning;
-            worksheet.Cell(rowNumber, 3).Value = row.SundayNight;
-            worksheet.Cell(rowNumber, 4).Value = row.SundayTotal;
-            worksheet.Cell(rowNumber, 5).Value = row.Wednesday;
+            worksheet.Cell(rowNumber, 1).Value = "Week";
+            for (int i = 0; i < weeklyColumns.Count; i++)
+                worksheet.Cell(rowNumber, i + 2).Value = weeklyColumns[i].Heading;
 
+            var headingRange = worksheet.Range(rowNumber, 1, rowNumber, weeklyColumns.Count + 1);
+            headingRange.Style.Font.Bold = true;
+            headingRange.Style.Fill.BackgroundColor = XLColor.LightGray;
             rowNumber++;
+
+            foreach (var row in WeeklyRows)
+            {
+                worksheet.Cell(rowNumber, 1).Value = $"Week {row.WeekNumber}";
+                for (int i = 0; i < weeklyColumns.Count; i++)
+                    worksheet.Cell(rowNumber, i + 2).Value = weeklyColumns[i].Value(row);
+                rowNumber++;
+            }
+
+            worksheet.Cell(rowNumber, 1).Value = "Monthly Total";
+            for (int i = 0; i < weeklyColumns.Count; i++)
+                worksheet.Cell(rowNumber, i + 2).Value = weeklyColumns[i].Total;
+
+            var totalsRange = worksheet.Range(rowNumber, 1, rowNumber, weeklyColumns.Count + 1);
+            totalsRange.Style.Font.Bold = true;
+            totalsRange.Style.Fill.BackgroundColor = XLColor.LightGray;
+            worksheet.Range(5, 2, rowNumber, weeklyColumns.Count + 1).Style.NumberFormat.Format = "$#,##0.00";
+            rowNumber += 2;
         }
 
-        // Monthly totals
-        worksheet.Cell(rowNumber, 1).Value = "Monthly Total";
-        worksheet.Cell(rowNumber, 2).Value = SundayMorningTotal;
-        worksheet.Cell(rowNumber, 3).Value = SundayNightTotal;
-        worksheet.Cell(rowNumber, 4).Value = SundayTotal;
-        worksheet.Cell(rowNumber, 5).Value = WednesdayTotal;
+        if (ShowLoan || ShowSchool)
+        {
+            worksheet.Cell(rowNumber, 1).Value = "Additional Offerings";
+            worksheet.Cell(rowNumber, 1).Style.Font.Bold = true;
+            rowNumber++;
+            if (ShowLoan)
+            {
+                worksheet.Cell(rowNumber, 1).Value = "Loan / Principal";
+                worksheet.Cell(rowNumber, 2).Value = LoanTotal;
+                worksheet.Cell(rowNumber, 2).Style.NumberFormat.Format = "$#,##0.00";
+                rowNumber++;
+            }
+            if (ShowSchool)
+            {
+                worksheet.Cell(rowNumber, 1).Value = "School Offering";
+                worksheet.Cell(rowNumber, 2).Value = SchoolTotal;
+                worksheet.Cell(rowNumber, 2).Style.NumberFormat.Format = "$#,##0.00";
+                rowNumber++;
+            }
+        }
 
-        worksheet.Range(rowNumber, 1, rowNumber, 5).Style.Font.Bold = true;
-        worksheet.Range(rowNumber, 1, rowNumber, 5).Style.Fill.BackgroundColor = XLColor.LightGray;
-
-        // Additional offerings
-        int additionalRow = rowNumber + 2;
-
-        worksheet.Cell(additionalRow, 1).Value = "Additional Offerings";
-        worksheet.Cell(additionalRow, 1).Style.Font.Bold = true;
-
-        worksheet.Cell(additionalRow + 1, 1).Value = "Loan / Principal";
-        worksheet.Cell(additionalRow + 1, 2).Value = LoanTotal;
-
-        worksheet.Cell(additionalRow + 2, 1).Value = "School Offering";
-        worksheet.Cell(additionalRow + 2, 2).Value = SchoolTotal;
-
-        worksheet.Cell(additionalRow + 3, 1).Value = "Monthly Grand Total";
-        worksheet.Cell(additionalRow + 3, 2).Value = MonthlyGrandTotal;
-
-        worksheet.Cell(additionalRow + 3, 1).Style.Font.Bold = true;
-        worksheet.Cell(additionalRow + 3, 2).Style.Font.Bold = true;
-
-        // Currency formatting
-        worksheet.Range(5, 2, rowNumber, 5).Style.NumberFormat.Format = "$#,##0.00";
-
-        worksheet.Range(
-            additionalRow + 1, 2,
-            additionalRow + 3, 2).Style.NumberFormat.Format = "$#,##0.00";
+        worksheet.Cell(rowNumber, 1).Value = "Monthly Grand Total";
+        worksheet.Cell(rowNumber, 2).Value = MonthlyGrandTotal;
+        worksheet.Cell(rowNumber, 1).Style.Font.Bold = true;
+        worksheet.Cell(rowNumber, 2).Style.Font.Bold = true;
+        worksheet.Cell(rowNumber, 2).Style.NumberFormat.Format = "$#,##0.00";
 
         // Final formatting
         worksheet.Columns().AdjustToContents();
         worksheet.Column(1).Width = Math.Max(worksheet.Column(1).Width, 22);
-        worksheet.SheetView.FreezeRows(4);
+        worksheet.SheetView.FreezeRows(ShowWeekly ? 4 : 3);
 
         using var stream = new MemoryStream();
         workbook.SaveAs(stream);

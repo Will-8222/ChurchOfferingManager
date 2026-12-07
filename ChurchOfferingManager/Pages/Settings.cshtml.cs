@@ -29,7 +29,7 @@ public class SettingsModel : PageModel
     }
 
     [BindProperty]
-    public string ChurchName { get; set; } = "";
+    public string? ChurchName { get; set; } = "";
 
     [BindProperty]
     public bool ShowNavigationLogo { get; set; } = true;
@@ -66,7 +66,11 @@ public class SettingsModel : PageModel
     public int ImportSelectedYear { get; set; } = DateTime.Now.Year;
     public string? RestoreMessage { get; set; }
     public string? RestoreErrorMessage { get; set; }
+    public bool HasPendingRestore { get; private set; }
     public string? BackupSuccessMessage { get; set; }
+    public string? BackupErrorMessage { get; set; }
+    public string? WipeSuccessMessage { get; set; }
+    public string? WipeErrorMessage { get; set; }
 
     public async Task OnGetAsync()
     {
@@ -102,10 +106,15 @@ public class SettingsModel : PageModel
         {
             ImportSelectedYear = importYear;
         }
-        ErrorMessage ??= TempData["BackupErrorMessage"]?.ToString();
+        BackupErrorMessage = TempData["BackupErrorMessage"]?.ToString();
         BackupSuccessMessage = TempData["BackupMessage"]?.ToString();
         RestoreMessage = TempData["RestoreMessage"]?.ToString();
         RestoreErrorMessage = TempData["RestoreErrorMessage"]?.ToString();
+        WipeSuccessMessage = TempData["WipeSuccessMessage"]?.ToString();
+        WipeErrorMessage = TempData["WipeErrorMessage"]?.ToString();
+        HasPendingRestore = System.IO.File.Exists(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "ChurchOfferingManager", "Backups", "restore.pending"));
     }
 
     public async Task<IActionResult> OnPostSaveAsync()
@@ -118,7 +127,7 @@ public class SettingsModel : PageModel
             _db.ChurchSettings.Add(settings);
         }
 
-        settings.ChurchName = ChurchName.Trim();
+        settings.ChurchName = ChurchName?.Trim() ?? "";
 
         settings.ShowNavigationLogo = ShowNavigationLogo;
         settings.ShowNavigationChurchName = ShowNavigationChurchName;

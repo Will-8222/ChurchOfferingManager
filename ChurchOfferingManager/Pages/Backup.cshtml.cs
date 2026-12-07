@@ -64,7 +64,18 @@ public class BackupModel : PageModel
         Settings.RetentionCount = Math.Clamp(
             Settings.RetentionCount, 1, 365);
 
-        _settingsService.Save(Settings);
+        try
+        {
+            var previousSettings = _settingsService.Load();
+            Settings.LastBackup = previousSettings.LastBackup;
+            Settings.LastBackupStatus = previousSettings.LastBackupStatus;
+            _settingsService.Save(Settings);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            TempData["BackupErrorMessage"] = $"Automatic backup settings could not be saved: {exception.Message}";
+            return Redirect("/Settings#backup-database");
+        }
 
         TempData["BackupMessage"] = "Automatic backup settings saved successfully.";
 

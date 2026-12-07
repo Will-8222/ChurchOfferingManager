@@ -16,6 +16,8 @@ public class IndexModel : PageModel
     public int CurrentYear { get; set; } = DateTime.Now.Year;
     public int CurrentMonth { get; set; } = DateTime.Now.Month;
     public string CurrentMonthName { get; set; } = DateTime.Now.ToString("MMMM");
+    public bool EnableLoanOffering { get; private set; } = true;
+    public bool EnableSchoolOffering { get; private set; } = true;
 
     // Existing annual totals
     public decimal SundayTotal { get; set; }
@@ -46,8 +48,14 @@ public class IndexModel : PageModel
 
         SignSundayDate = today.AddDays(daysUntilSunday);
 
-        // Load existing offering records.
-        var entries = await _db.OfferingEntries.ToListAsync();
+        var settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        EnableLoanOffering = settings?.EnableLoanOffering ?? true;
+        EnableSchoolOffering = settings?.EnableSchoolOffering ?? true;
+
+        var entries = await _db.OfferingEntries.AsNoTracking()
+            .Where(e => (EnableLoanOffering || e.OfferingType != "Loan") &&
+                        (EnableSchoolOffering || e.OfferingType != "School"))
+            .ToListAsync();
 
         var yearEntries = entries
             .Where(e => e.OfferingDate.Year == CurrentYear)

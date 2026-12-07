@@ -20,6 +20,8 @@ public class StatisticsModel : PageModel
     public int? Year { get; set; }
 
     public int SelectedYear { get; set; }
+    public bool EnableLoanOffering { get; private set; } = true;
+    public bool EnableSchoolOffering { get; private set; } = true;
 
     public List<int> AvailableYears { get; set; } = new();
 
@@ -35,7 +37,15 @@ public class StatisticsModel : PageModel
 
     public async Task OnGetAsync()
     {
-        AvailableYears = await _db.OfferingEntries
+        var settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        EnableLoanOffering = settings?.EnableLoanOffering ?? true;
+        EnableSchoolOffering = settings?.EnableSchoolOffering ?? true;
+
+        var visibleEntries = _db.OfferingEntries.AsNoTracking()
+            .Where(e => (EnableLoanOffering || e.OfferingType != "Loan") &&
+                        (EnableSchoolOffering || e.OfferingType != "School"));
+
+        AvailableYears = await visibleEntries
             .Select(e => e.OfferingDate.Year)
             .Distinct()
             .OrderByDescending(y => y)
@@ -43,7 +53,7 @@ public class StatisticsModel : PageModel
 
         SelectedYear = Year ?? DateTime.Now.Year;
 
-        var entries = await _db.OfferingEntries
+        var entries = await visibleEntries
             .Where(e => e.OfferingDate.Year == SelectedYear)
             .ToListAsync();
 
@@ -96,7 +106,7 @@ public class StatisticsModel : PageModel
             })
             .ToList();
 
-        RecentEntries = await _db.OfferingEntries
+        RecentEntries = await visibleEntries
             .OrderByDescending(e => e.OfferingDate)
             .ThenByDescending(e => e.Id)
             .Take(10)
