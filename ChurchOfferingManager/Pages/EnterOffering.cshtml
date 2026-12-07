@@ -134,6 +134,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", function() {
 
+            const isInitialGet = @(HttpMethods.IsGet(Request.Method) ? "true" : "false");
             const dateInput = document.getElementById("offeringDate");
             const typeSelect = document.getElementById("offeringType");
 
@@ -144,7 +145,7 @@
                 const day = selectedDate.getDay();
 
                 if (day === 0) {
-                    typeSelect.value = "SundayMorning";
+                    typeSelect.value = new Date().getHours() < 14 ? "SundayMorning" : "SundayNight";
                 }
                 else if (day === 3) {
                     typeSelect.value = "Wednesday";
@@ -155,7 +156,7 @@
             }
 
             dateInput.addEventListener("change", updateOfferingType);
-            updateOfferingType();
+            if (isInitialGet) updateOfferingType();
 
         });
     </script>

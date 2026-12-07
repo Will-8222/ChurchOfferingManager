@@ -1,133 +1,90 @@
-Church Offering Manager
+# Church Offering Manager
 
-A simple, locally hosted church offering management application designed to replace spreadsheet-based offering tracking with an organized, easy-to-use system.
+A locally hosted Windows application for recording church offerings, reviewing historical records, and generating reports without relying on a cloud service.
 
-Church Offering Manager allows churches to record offerings, track weekly and monthly totals, review historical records, and generate reports — all without relying on a cloud service or internet connection.
+## Features
 
-Features
+### Offerings and dashboard
 
-Offering Entry
+- Record Sunday morning, Sunday night, Wednesday missions, loan/principal, and school offerings.
+- Sunday offering entry defaults to morning before 2:00 PM and night from 2:00 PM based on the computer's local time; you can change the selection.
+- Prevent duplicate entries for the same service or monthly offering period.
+- Browse and edit offering history, view dashboard totals, and review statistics and trends.
 
-Record Sunday Morning offerings.
+### Reports
 
-Record Sunday Night offerings.
+- View monthly reports by week and yearly reports by month.
+- Filter reports by offering category and select a month or year.
+- Export monthly and yearly reports to PDF or Excel, or print a clean report layout.
+- Show a centered church logo or name on printed and PDF reports. The logo takes precedence when enabled and available; otherwise, the enabled church name is used.
 
-Record Wednesday Night Missions offerings.
+### Settings and data management
 
-Track monthly Church Principal (Loan) offerings.
+- Set the church name and upload a PNG, JPG, or WEBP logo.
+- Independently show or hide the navigation-bar logo and church name. Printed and PDF reports have separate branding controls.
+- Download a database backup or configure automatic backups on startup and/or shutdown, including a retention limit.
+- Restore a database backup; a safety backup is created before the restore and a restart completes it.
+- Preview and import offerings using a standard CSV template. Legacy Excel and Word imports are available for specific older formats.
 
-Track monthly School offerings.
+## Importing offerings
 
-Prevent duplicate entries for the same service or monthly offering period.
+In **Settings > Data Management > Import Offerings**, download the CSV template and fill it in using a spreadsheet editor or text editor. Save it as UTF-8 CSV with the header `Date,OfferingType,Amount` and one offering per row, for example:
 
-Dashboard
+```csv
+Date,OfferingType,Amount
+2026-01-04,SundayMorning,125.50
+2026-01-07,Wednesday,40.00
+2026-01-01,Loan,200.00
+```
 
-View the current Sunday's offering totals.
+- Use dates in `YYYY-MM-DD` format, from 2000 through 2100. Sunday and Wednesday offerings must fall on the corresponding day; loan and school entries can use any date in the month.
+- Offering types are `SundayMorning`, `SundayNight`, `Wednesday`, `Loan`, and `School` (case-insensitive). Amounts must be positive, use a decimal point, and have at most two decimal places. Do not include currency symbols or thousands separators.
+- Each CSV can contain up to 200 offerings and be at most 1 MB. Split larger imports into batches. An invalid row prevents the preview; correct it and upload the file again.
+- Review the preview before importing. Duplicate service entries on the same date, and duplicate loan or school entries in the same month, are skipped, including duplicates within the file. Entries are checked again at import time.
 
-View monthly Sunday offering totals.
+### Legacy Import (Specific Formats)
 
-Track monthly and yearly Church Principal totals.
+These importers were built for particular older records, not arbitrary Excel or Word files. Use the CSV template for other layouts, and always review the preview before importing:
 
-View Missions and School offering totals separately.
+- **Yearly Excel tracker:** month-named worksheets (January through December; `Febuary` is also accepted). Weekly Sunday morning, Sunday night, and Wednesday values are in columns B, C, and D, rows 3–7; loan is in E10 and school in E12. Choose the year during import.
+- **Older monthly Excel workbooks:** the first worksheet has weekly values in columns B, C, and D, rows 2–6, and the loan amount in E9. Include the month name in each filename; upload up to 12 files and choose the year.
+- **Word documents:** paragraphs contain a numeric date such as `1/4/2026`, followed by recognized service labels such as `Sunday Morning`, `Sunday Night`, or `Wednesday Night`, and dollar amounts such as `$125.50`. Choose the year; matching service entries are extracted.
 
-Reports & Statistics
+## Installation
 
-Browse offering history.
-
-Edit previously entered offerings.
-
-Generate monthly reports.
-
-View annual offering summaries.
-
-Review offering statistics and trends.
-
-Backup & Restore
-
-Create backups of the church offering database.
-
-Restore the database from a previous backup.
-
-Automatically create a safety backup before restoring.
-
-Preserve offering records when updating or reinstalling the application.
-
-Technology
-
-Church Offering Manager is built using:
-
-C# / .NET 10
-
-ASP.NET Core Razor Pages
-
-WPF
-
-WebView2
-
-Entity Framework Core
-
-SQLite
-
-Bootstrap
-
-The application runs locally on the Windows computer and uses an embedded WebView2 browser for its interface.
-
-Installation
-
-Download the latest installer from the repository's Releases section.
-
-Download ChurchOfferingManagerSetup.exe.
-
-Run the installer.
-
-Follow the installation prompts.
-
-Launch Church Offering Manager from the Start Menu or desktop shortcut.
+Download the latest installer from the repository's [Releases](../../releases) section, if available. Run `ChurchOfferingManagerSetup.exe` and follow the installation prompts, then launch Church Offering Manager from the Start menu or desktop shortcut.
 
 The installer includes the application and its .NET dependencies. Microsoft Edge WebView2 Runtime is installed if it is not already present.
 
-Data Storage
+## Data and backups
 
 Offering records are stored locally in a SQLite database:
 
+```text
 %LOCALAPPDATA%\ChurchOfferingManager\churchofferings.db
+```
 
-Application backups and WebView2 user data are also stored under the application's local AppData folder.
+Backups and WebView2 user data may also be stored under the application's local AppData folder. Automatic backups can be saved to a folder chosen in Settings, including a cloud-synced folder.
 
-Important: Uninstalling or updating the application does not intentionally remove the offering database. However, maintaining separate backups is strongly recommended.
+**Keep separate backups.** Uninstalling or updating the application does not intentionally remove the offering database, but a separate backup protects against data loss. The database backup does not include the uploaded logo file; keep a copy of the original logo separately.
 
-Development Requirements
+## Development
 
-To build the application from source, you will need:
+Requirements:
 
-Windows 10 or Windows 11
+- Windows 10 or Windows 11
+- Visual Studio 2026 or a compatible .NET development environment
+- .NET 10 SDK
+- Microsoft Edge WebView2 Runtime
+- Inno Setup when building a Windows installer
 
-Visual Studio 2026 or a compatible .NET development environment
+Open `ChurchOfferingManager.slnx` in Visual Studio and build the solution. The two projects are:
 
-.NET 10 SDK
+- **ChurchOfferingManager**: ASP.NET Core Razor Pages application using Entity Framework Core and SQLite.
+- **ChurchOfferingManager.Desktop**: WPF desktop host using WebView2.
 
-Microsoft Edge WebView2 Runtime
+The application also uses Bootstrap, ClosedXML for Excel workbooks, and QuestPDF for PDF reports. Database migrations are applied when the application starts.
 
-Inno Setup (only if building the Windows installer)
+## Project goals
 
-The solution contains two projects:
-
-ChurchOfferingManager — ASP.NET Core application and offering management functionality.
-
-ChurchOfferingManager.Desktop — WPF desktop application that hosts the web interface.
-
-Project Goals
-
-The goal of this project is to provide a straightforward, dependable way for churches to manage offering records without the complexity of larger church management systems.
-
-It is designed to be:
-
-Easy to use.
-
-Locally stored and offline-capable.
-
-Simple to maintain.
-
-Easy to back up and restore.
-
-Suitable for churches that currently rely on spreadsheets.
+Provide a straightforward, locally stored offering manager that is easy to use, maintain, back up, and restore, particularly for churches moving away from spreadsheets.

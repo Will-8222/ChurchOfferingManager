@@ -32,6 +32,9 @@ public class ImportExcelModel : PageModel
     public IFormFile? ExcelFile { get; set; }
 
     [BindProperty]
+    public IFormFile? CsvFile { get; set; }
+
+    [BindProperty]
     public List<IFormFile> MonthlyExcelFiles { get; set; } = new();
 
     [BindProperty]
@@ -68,6 +71,49 @@ public class ImportExcelModel : PageModel
         }
 
         return Redirect("/Settings#import-old-offerings");
+    }
+
+    public IActionResult OnGetCsvTemplate()
+    {
+        return File(System.Text.Encoding.UTF8.GetBytes(CsvOfferingImportService.Template), "text/csv; charset=utf-8", "offering-import-template.csv");
+    }
+
+    public async Task<IActionResult> OnPostPreviewCsvAsync()
+    {
+        if (CsvFile == null || CsvFile.Length == 0 || !Path.GetExtension(CsvFile.FileName).Equals(".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            ErrorMessage = "Please select a non-empty CSV file.";
+            return RedirectToSettings();
+        }
+        if (CsvFile.Length > CsvOfferingImportService.MaximumFileBytes)
+        {
+            ErrorMessage = "The CSV file must be 1 MB or smaller.";
+            return RedirectToSettings();
+        }
+
+        try
+        {
+            using var stream = CsvFile.OpenReadStream();
+            PreviewRows = CsvOfferingImportService.ReadOfferings(stream);
+        }
+        catch (InvalidDataException exception)
+        {
+            ErrorMessage = exception.Message;
+            return RedirectToSettings();
+        }
+
+        var years = PreviewRows.Select(row => row.OfferingDate.Year).Distinct().ToList();
+        var existingEntries = await _db.OfferingEntries.AsNoTracking()
+            .Where(entry => years.Contains(entry.OfferingDate.Year))
+            .ToListAsync();
+        var keys = existingEntries.Select(entry => GetImportDuplicateKey(entry.OfferingDate, entry.OfferingType)).ToHashSet();
+        foreach (var row in PreviewRows)
+        {
+            row.IsDuplicate = !keys.Add(GetImportDuplicateKey(row.OfferingDate, row.OfferingType));
+            row.WeekNumber = row.OfferingType is "Loan" or "School" ? null : CalculateWeekNumber(row.OfferingDate);
+            row.Status = row.IsDuplicate ? "Already exists or duplicated — will be skipped" : "Ready to import";
+        }
+        return RedirectToSettings();
     }
 
     public async Task<IActionResult> OnPostPreviewAsync()
@@ -391,6 +437,13 @@ public class ImportExcelModel : PageModel
     public async Task<IActionResult> OnPostImportAsync()
     {
         PreviewRows = ImportRows ?? new List<ExcelOfferingImportRow>();
+
+        if (!ModelState.IsValid)
+        {
+            PreviewRows.Clear();
+            ErrorMessage = "The import data could not be read. Please preview the file again.";
+            return RedirectToSettings();
+        }
 
         if (ImportRows == null || ImportRows.Count == 0)
         {

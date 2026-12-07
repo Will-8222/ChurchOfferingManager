@@ -220,9 +220,20 @@
             </section>
 
             <section class="border rounded p-3" id="import-old-offerings">
-                <h5 class="fw-semibold"><i class="bi bi-file-earmark-excel me-2"></i>Import Old Offerings</h5>
-                <p class="text-muted">Import historical offering records from your Excel workbooks or Word documents.</p>
+                <h5 class="fw-semibold">Import Offerings</h5>
+                <h6>Standard CSV Import</h6>
+                <p class="text-muted">Download the template and add up to 200 offerings per file. Use UTF-8, dates in YYYY-MM-DD format, and positive amounts with a decimal point. Types: SundayMorning, SundayNight, Wednesday, Loan, or School. Sunday and Wednesday offerings must use the matching service day.</p>
+                <a asp-page="/ImportExcel" asp-page-handler="CsvTemplate" class="btn btn-outline-primary mb-3">Download CSV Template</a>
+                <form method="post" action="/ImportExcel?handler=PreviewCsv" enctype="multipart/form-data" class="mb-4">
+                    @Html.AntiForgeryToken()
+                    <label class="form-label" for="CsvFile">CSV file (maximum 1 MB)</label>
+                    <input class="form-control mb-2" type="file" id="CsvFile" name="CsvFile" accept=".csv,text/csv" required />
+                    <button type="submit" class="btn btn-primary">Preview CSV Import</button>
+                </form>
 
+                <details class="mb-4">
+                    <summary class="fw-semibold">Legacy Import (Specific Formats)</summary>
+                    <p class="text-muted mt-2">These importers were built for particular older spreadsheets and Word documents, not arbitrary files. Check the README for their expected layouts. For other files, use the CSV template above.</p>
                 <form method="post" action="/ImportExcel?handler=Preview" enctype="multipart/form-data" class="mb-4">
                     @Html.AntiForgeryToken()
                     <h6>Yearly Excel Tracker</h6>
@@ -280,6 +291,7 @@
                     </div>
                     <button type="submit" class="btn btn-primary">Preview Word Import</button>
                 </form>
+                </details>
 
                 @if (Model.ImportPreviewRows.Count > 0)
                 {
@@ -296,23 +308,14 @@
                                         <td>@row.OfferingType</td>
                                         <td>@row.Amount.ToString("C")</td>
                                         <td>@(row.WeekNumber?.ToString() ?? "Monthly")</td>
-                                        <td>
-                                            @if (row.IsDuplicate)
-                                            {
-                                                <span class="badge bg-warning text-dark">Duplicate</span>
-                                            }
-                                            else
-                                            {
-                                                <span class="badge bg-success">Ready</span>
-                                            }
-                                        </td>
+                                        <td>@row.Status</td>
                                     </tr>
                                 }
                             </tbody>
                         </table>
                     </div>
                     <div><strong>Total entries found:</strong> @Model.ImportPreviewRows.Count</div>
-                    <div><strong>Ready to import:</strong> @Model.ImportPreviewRows.Count(row => !row.IsDuplicate)</div>
+                    <div><strong>Ready to import:</strong> @Model.ImportPreviewRows.Count(row => row.Status == "Ready to import")</div>
                     <div><strong>Duplicates skipped:</strong> @Model.ImportPreviewRows.Count(row => row.IsDuplicate)</div>
                     <form method="post" action="/ImportExcel?handler=Import" onsubmit="return confirm('Import these offerings? Existing entries will be skipped.');">
                         @Html.AntiForgeryToken()
@@ -321,7 +324,7 @@
                             var row = Model.ImportPreviewRows[index];
                             <input type="hidden" name="ImportRows[@index].OfferingDate" value="@row.OfferingDate.ToString("O")" />
                             <input type="hidden" name="ImportRows[@index].OfferingType" value="@row.OfferingType" />
-                            <input type="hidden" name="ImportRows[@index].Amount" value="@row.Amount.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                            <input type="hidden" name="ImportRows[@index].Amount" value="@row.Amount.ToString(System.Globalization.CultureInfo.CurrentCulture)" />
                             <input type="hidden" name="ImportRows[@index].WeekNumber" value="@row.WeekNumber" />
                         }
                         <button type="submit" class="btn btn-success mt-3">Import Offerings</button>
