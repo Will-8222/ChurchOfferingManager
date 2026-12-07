@@ -113,6 +113,7 @@ public class ImportExcelModel : PageModel
             row.WeekNumber = row.OfferingType is "Loan" or "School" ? null : CalculateWeekNumber(row.OfferingDate);
             row.Status = row.IsDuplicate ? "Already exists or duplicated — will be skipped" : "Ready to import";
         }
+        await MarkDisabledImportRowsAsync();
         return RedirectToSettings();
     }
 
@@ -179,6 +180,7 @@ public class ImportExcelModel : PageModel
                 "The workbook could not be read. Please check that it is a valid Excel file.";
         }
 
+        await MarkDisabledImportRowsAsync();
         return RedirectToSettings();
     }
 
@@ -292,6 +294,7 @@ public class ImportExcelModel : PageModel
                 "Please check that they are valid Excel files.";
         }
 
+        await MarkDisabledImportRowsAsync();
         return RedirectToSettings();
 
     }
@@ -422,6 +425,23 @@ public class ImportExcelModel : PageModel
         return 0;
     }
 
+    private async Task MarkDisabledImportRowsAsync()
+    {
+        if (!PreviewRows.Any(row => row.OfferingType is "Loan" or "School"))
+            return;
+
+        var settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        foreach (var row in PreviewRows)
+        {
+            if ((row.OfferingType == "Loan" && settings?.EnableLoanOffering == false) ||
+                (row.OfferingType == "School" && settings?.EnableSchoolOffering == false))
+            {
+                row.Status = "Disabled in Settings — enable or remove from import";
+                ErrorMessage = "The import contains a disabled offering type. Enable it or remove those rows and preview again.";
+            }
+        }
+    }
+
     private string GetImportDuplicateKey(DateTime date, string offeringType)
     {
         bool isMonthly =
@@ -454,6 +474,15 @@ public class ImportExcelModel : PageModel
         if (ImportRows.Count > 500)
         {
             ErrorMessage = "The import contains too many records.";
+            return RedirectToSettings();
+        }
+
+        var settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        if (ImportRows.Any(row => (row.OfferingType == "Loan" && settings?.EnableLoanOffering == false) ||
+                                  (row.OfferingType == "School" && settings?.EnableSchoolOffering == false)))
+        {
+            PreviewRows.Clear();
+            ErrorMessage = "The import contains an offering type disabled in Settings. Enable it or remove those rows and preview again.";
             return RedirectToSettings();
         }
 

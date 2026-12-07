@@ -66,6 +66,17 @@
                     <label asp-for="ShowNavigationChurchName" class="form-check-label">Show church name in navigation bar</label>
                 </div>
 
+                <h5 class="fw-semibold">Optional Offering Types</h5>
+                <p class="form-text">Disable a type to prevent new entries. Existing records remain available in history and reports.</p>
+                <div class="form-check form-switch mb-2">
+                    <input asp-for="EnableLoanOffering" class="form-check-input" />
+                    <label asp-for="EnableLoanOffering" class="form-check-label">Enable Loan / Principal offerings</label>
+                </div>
+                <div class="form-check form-switch mb-4">
+                    <input asp-for="EnableSchoolOffering" class="form-check-input" />
+                    <label asp-for="EnableSchoolOffering" class="form-check-label">Enable School offerings</label>
+                </div>
+
                 <h5 class="fw-semibold">Printed and PDF Reports</h5>
                 <p class="form-text">The logo takes precedence when available. The church name is used otherwise if enabled. These options do not affect the navigation bar or Excel exports.</p>
                 <div class="form-check form-switch mb-2">
@@ -327,7 +338,7 @@
                             <input type="hidden" name="ImportRows[@index].Amount" value="@row.Amount.ToString(System.Globalization.CultureInfo.CurrentCulture)" />
                             <input type="hidden" name="ImportRows[@index].WeekNumber" value="@row.WeekNumber" />
                         }
-                        <button type="submit" class="btn btn-success mt-3">Import Offerings</button>
+                        <button type="submit" class="btn btn-success mt-3" disabled="@(Model.ImportPreviewRows.Any(row => row.Status?.StartsWith("Disabled in Settings") == true))">Import Offerings</button>
                     </form>
                 }
             </section>

@@ -30,14 +30,23 @@ public class EnterOfferingModel : PageModel
     public string? Notes { get; set; }
 
     public int? ExistingEntryId { get; set; }
+    public ChurchSettings? Settings { get; private set; }
 
-    public void OnGet()
+    public async Task OnGetAsync()
     {
         OfferingDate = DateTime.Today;
+        Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
+        Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        if ((OfferingType == "Loan" && Settings?.EnableLoanOffering == false) ||
+            (OfferingType == "School" && Settings?.EnableSchoolOffering == false))
+        {
+            ModelState.AddModelError(nameof(OfferingType), "This offering type is disabled in Settings.");
+        }
+
         if (Amount <= 0)
         {
             ModelState.AddModelError(nameof(Amount),

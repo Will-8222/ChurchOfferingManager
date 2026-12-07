@@ -19,6 +19,9 @@ public class EditOfferingModel : PageModel
     [BindProperty]
     public OfferingEntry Entry { get; set; } = new();
 
+    public ChurchSettings? Settings { get; private set; }
+    public string? OriginalOfferingType { get; private set; }
+
     public async Task<IActionResult> OnGetAsync(int id)
     {
         var entry = await _db.OfferingEntries.FindAsync(id);
@@ -29,12 +32,27 @@ public class EditOfferingModel : PageModel
         }
 
         Entry = entry;
+        OriginalOfferingType = entry.OfferingType;
+        Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
 
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
+        Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
+        OriginalOfferingType = await _db.OfferingEntries.AsNoTracking()
+            .Where(e => e.Id == Entry.Id).Select(e => e.OfferingType).FirstOrDefaultAsync();
+        if (OriginalOfferingType == null)
+            return NotFound();
+
+        if (Entry.OfferingType != OriginalOfferingType &&
+            ((Entry.OfferingType == "Loan" && Settings?.EnableLoanOffering == false) ||
+             (Entry.OfferingType == "School" && Settings?.EnableSchoolOffering == false)))
+        {
+            ModelState.AddModelError("Entry.OfferingType", "This offering type is disabled in Settings.");
+        }
+
         if (Entry.Amount <= 0)
         {
             ModelState.AddModelError(

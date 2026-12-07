@@ -44,6 +44,12 @@ public class SettingsModel : PageModel
     public bool ShowReportChurchName { get; set; } = true;
 
     [BindProperty]
+    public bool EnableLoanOffering { get; set; } = true;
+
+    [BindProperty]
+    public bool EnableSchoolOffering { get; set; } = true;
+
+    [BindProperty]
     public IFormFile? LogoFile { get; set; }
 
     public string? LogoFileName { get; set; }
@@ -118,6 +124,8 @@ public class SettingsModel : PageModel
         settings.ShowNavigationChurchName = ShowNavigationChurchName;
         settings.ShowReportLogo = ShowReportLogo;
         settings.ShowReportChurchName = ShowReportChurchName;
+        settings.EnableLoanOffering = EnableLoanOffering;
+        settings.EnableSchoolOffering = EnableSchoolOffering;
 
         if (LogoFile != null && LogoFile.Length > 0)
         {
@@ -221,6 +229,8 @@ public class SettingsModel : PageModel
             ShowNavigationChurchName = settings.ShowNavigationChurchName;
             ShowReportLogo = settings.ShowReportLogo;
             ShowReportChurchName = settings.ShowReportChurchName;
+            EnableLoanOffering = settings.EnableLoanOffering;
+            EnableSchoolOffering = settings.EnableSchoolOffering;
         }
     }
 }

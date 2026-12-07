@@ -46,8 +46,14 @@
                                 <option value="SundayMorning">Sunday Morning</option>
                                 <option value="SundayNight">Sunday Night</option>
                                 <option value="Wednesday">Wednesday Missions</option>
-                                <option value="Loan">Loan / Principal</option>
-                                <option value="School">School Offering</option>
+                                @if (Model.Settings?.EnableLoanOffering != false || Model.OriginalOfferingType == "Loan")
+                                {
+                                    <option value="Loan">Loan / Principal</option>
+                                }
+                                @if (Model.Settings?.EnableSchoolOffering != false || Model.OriginalOfferingType == "School")
+                                {
+                                    <option value="School">School Offering</option>
+                                }
                             </select>
 
                             <span asp-validation-for="Entry.OfferingType"

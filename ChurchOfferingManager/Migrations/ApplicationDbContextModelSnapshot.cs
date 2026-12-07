@@ -30,6 +30,12 @@ namespace ChurchOfferingManager.Migrations
                     b.Property<string>("LogoFileName")
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("EnableLoanOffering")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("EnableSchoolOffering")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("ShowBranding")
                         .HasColumnType("INTEGER");
 

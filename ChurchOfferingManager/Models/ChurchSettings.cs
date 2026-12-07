@@ -18,4 +18,8 @@ public class ChurchSettings
     public bool ShowReportLogo { get; set; } = true;
 
     public bool ShowReportChurchName { get; set; } = true;
+
+    public bool EnableLoanOffering { get; set; } = true;
+
+    public bool EnableSchoolOffering { get; set; } = true;
 }

@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Downloaded Microsoft WebView2 installer used only to build the Inno Setup package
+/Prerequisites/MicrosoftEdgeWebView2Setup.exe

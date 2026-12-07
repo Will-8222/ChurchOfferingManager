@@ -21,6 +21,7 @@ A locally hosted Windows application for recording church offerings, reviewing h
 ### Settings and data management
 
 - Set the church name and upload a PNG, JPG, or WEBP logo.
+- Independently enable or disable Loan and School offerings for new entries and imports. Existing records remain editable and visible in history and reports.
 - Independently show or hide the navigation-bar logo and church name. Printed and PDF reports have separate branding controls.
 - Download a database backup or configure automatic backups on startup and/or shutdown, including a retention limit.
 - Restore a database backup; a safety backup is created before the restore and a restart completes it.
@@ -84,6 +85,21 @@ Open `ChurchOfferingManager.slnx` in Visual Studio and build the solution. The t
 - **ChurchOfferingManager.Desktop**: WPF desktop host using WebView2.
 
 The application also uses Bootstrap, ClosedXML for Excel workbooks, and QuestPDF for PDF reports. Database migrations are applied when the application starts.
+
+### Building the installer
+
+1. Publish the desktop project to a clean folder from the repository root:
+
+   ```powershell
+   dotnet publish .\ChurchOfferingManager.Desktop\ChurchOfferingManager.Desktop.csproj -c Release -r win-x64 --self-contained true -o .\artifacts\publish
+   ```
+
+2. Download Microsoft's **Evergreen Bootstrapper** from the [WebView2 download page](https://developer.microsoft.com/microsoft-edge/webview2/) and save it as `Prerequisites\MicrosoftEdgeWebView2Setup.exe` in the repository. The bootstrapper is not included in this repository and requires an internet connection on a computer that needs the runtime.
+3. Set `MyAppVersion` in `Installer\ChurchOfferingManager.iss` for the release, then open that script in Inno Setup and compile it. The installer is written to `artifacts\installer`.
+
+The script keeps the existing installer AppId and installs the machine-wide WebView2 Runtime before the application when needed. It excludes databases and uploaded logos from the publish payload, and preserves existing logos in the application's uploads folder during upgrades and uninstall. Standard users receive modify access to that uploads folder only; uploaded logos are therefore shared with other users of that installation. The database and backups remain in each user's AppData folder.
+
+If Inno Setup reports that no files match `artifacts\publish\*`, publish the desktop project using step 1 before compiling. If it reports that the WebView2 installer is missing, verify the `Prerequisites` filename above.
 
 ## Project goals
 
