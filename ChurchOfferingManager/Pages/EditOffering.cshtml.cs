@@ -93,7 +93,7 @@ public class EditOfferingModel : PageModel
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
 
-        var duplicateExists = await _db.OfferingEntries.AnyAsync(e =>
+        var duplicateExists = Entry.OfferingType != "Special" && await _db.OfferingEntries.AnyAsync(e =>
     e.Id != Entry.Id &&
     e.OfferingType == Entry.OfferingType &&
     (
@@ -147,7 +147,7 @@ public class EditOfferingModel : PageModel
 
     private static bool IsSupportedOfferingType(string offeringType) =>
         offeringType is "SundayMorning" or "SundayNight" or
-            "Wednesday" or "Loan" or "School";
+            "Wednesday" or "Loan" or "School" or "Special";
 
     private int CalculateWeekNumber(DateTime date)
     {

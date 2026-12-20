@@ -27,6 +27,7 @@ public class StatisticsModel : PageModel
 
     public decimal SundayTotal { get; set; }
     public decimal WednesdayTotal { get; set; }
+    public decimal SpecialTotal { get; set; }
     public decimal LoanTotal { get; set; }
     public decimal SchoolTotal { get; set; }
     public decimal GrandTotal { get; set; }
@@ -66,6 +67,10 @@ public class StatisticsModel : PageModel
             .Where(e => e.OfferingType == "Wednesday")
             .Sum(e => e.Amount);
 
+        SpecialTotal = entries
+            .Where(e => e.OfferingType == "Special")
+            .Sum(e => e.Amount);
+
         LoanTotal = entries
             .Where(e => e.OfferingType == "Loan")
             .Sum(e => e.Amount);
@@ -74,7 +79,7 @@ public class StatisticsModel : PageModel
             .Where(e => e.OfferingType == "School")
             .Sum(e => e.Amount);
 
-        GrandTotal = SundayTotal + WednesdayTotal +
+        GrandTotal = SundayTotal + WednesdayTotal + SpecialTotal +
                      LoanTotal + SchoolTotal;
 
         MonthlyTotals = Enumerable.Range(1, 12)
@@ -92,6 +97,11 @@ public class StatisticsModel : PageModel
                 Wednesday = entries
                     .Where(e => e.OfferingDate.Month == month &&
                         e.OfferingType == "Wednesday")
+                    .Sum(e => e.Amount),
+
+                Special = entries
+                    .Where(e => e.OfferingDate.Month == month &&
+                        e.OfferingType == "Special")
                     .Sum(e => e.Amount),
 
                 Loan = entries
@@ -118,10 +128,11 @@ public class StatisticsModel : PageModel
         public string Month { get; set; } = string.Empty;
         public decimal Sunday { get; set; }
         public decimal Wednesday { get; set; }
+        public decimal Special { get; set; }
         public decimal Loan { get; set; }
         public decimal School { get; set; }
 
         public decimal Total =>
-            Sunday + Wednesday + Loan + School;
+            Sunday + Wednesday + Special + Loan + School;
     }
 }

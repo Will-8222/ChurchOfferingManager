@@ -44,7 +44,18 @@ public class AnnualSummaryModel : PageModel
     public decimal NormalOfferingTotal { get; set; }
     public decimal SchoolTotal { get; set; }
     public decimal PrincipalTotal { get; set; }
+    public decimal SpecialTotal { get; set; }
     public decimal AllOfferingsTotal { get; set; }
+
+    public string CategoryDisplayName => Category switch
+    {
+        "Sunday" => "Normal Offerings (Sunday)",
+        "Wednesday" => "Missions (Wednesday)",
+        "School" => "School",
+        "Loan" => "Principal / Loan",
+        "Special" => "Special / Other",
+        _ => "All Categories"
+    };
 
     public async Task<IActionResult> OnGetExportPdfAsync()
     {
@@ -89,7 +100,7 @@ public class AnnualSummaryModel : PageModel
 
                     header.Item()
                         .AlignCenter()
-                        .Text($"YEARLY OFFERING REPORT - {Category}")
+                        .Text($"YEARLY OFFERING REPORT - {CategoryDisplayName}")
                         .FontSize(20)
                         .Bold();
 
@@ -110,38 +121,42 @@ public class AnnualSummaryModel : PageModel
                         table.ColumnsDefinition(columns =>
                         {
                             columns.RelativeColumn(1.5f);
-                            columns.RelativeColumn();
-                            columns.RelativeColumn();
-                            if (ShowSchool) columns.RelativeColumn();
-                            if (ShowLoan) columns.RelativeColumn();
+                            if (Category is "All" or "Sunday") columns.RelativeColumn();
+                            if (Category is "All" or "Wednesday") columns.RelativeColumn();
+                            if (ShowSchool && (Category is "All" or "School")) columns.RelativeColumn();
+                            if (ShowLoan && (Category is "All" or "Loan")) columns.RelativeColumn();
+                            if (Category is "All" or "Special") columns.RelativeColumn();
                             columns.RelativeColumn();
                         });
 
                         table.Header(header =>
                         {
                             header.Cell().Element(HeaderStyle).Text("Month");
-                            header.Cell().Element(HeaderStyle).AlignRight().Text("Missions");
-                            header.Cell().Element(HeaderStyle).AlignRight().Text("Normal Offerings");
-                            if (ShowSchool) header.Cell().Element(HeaderStyle).AlignRight().Text("School");
-                            if (ShowLoan) header.Cell().Element(HeaderStyle).AlignRight().Text("Principal");
+                            if (Category is "All" or "Sunday") header.Cell().Element(HeaderStyle).AlignRight().Text("Normal Offerings");
+                            if (Category is "All" or "Wednesday") header.Cell().Element(HeaderStyle).AlignRight().Text("Missions");
+                            if (ShowSchool && (Category is "All" or "School")) header.Cell().Element(HeaderStyle).AlignRight().Text("School");
+                            if (ShowLoan && (Category is "All" or "Loan")) header.Cell().Element(HeaderStyle).AlignRight().Text("Principal");
+                            if (Category is "All" or "Special") header.Cell().Element(HeaderStyle).AlignRight().Text("Special / Other");
                             header.Cell().Element(HeaderStyle).AlignRight().Text("Monthly Total");
                         });
 
                         foreach (var row in MonthlyRows)
                         {
                             table.Cell().Element(CellStyle).Text(row.MonthName);
-                            table.Cell().Element(CellStyle).AlignRight().Text(row.Missions.ToString("C"));
-                            table.Cell().Element(CellStyle).AlignRight().Text(row.NormalOfferings.ToString("C"));
-                            if (ShowSchool) table.Cell().Element(CellStyle).AlignRight().Text(row.School.ToString("C"));
-                            if (ShowLoan) table.Cell().Element(CellStyle).AlignRight().Text(row.Principal.ToString("C"));
+                            if (Category is "All" or "Sunday") table.Cell().Element(CellStyle).AlignRight().Text(row.NormalOfferings.ToString("C"));
+                            if (Category is "All" or "Wednesday") table.Cell().Element(CellStyle).AlignRight().Text(row.Missions.ToString("C"));
+                            if (ShowSchool && (Category is "All" or "School")) table.Cell().Element(CellStyle).AlignRight().Text(row.School.ToString("C"));
+                            if (ShowLoan && (Category is "All" or "Loan")) table.Cell().Element(CellStyle).AlignRight().Text(row.Principal.ToString("C"));
+                            if (Category is "All" or "Special") table.Cell().Element(CellStyle).AlignRight().Text(row.Special.ToString("C"));
                             table.Cell().Element(CellStyle).AlignRight().Text(row.MonthlyTotal.ToString("C"));
                         }
 
                         table.Cell().Element(TotalStyle).Text("YEARLY TOTAL");
-                        table.Cell().Element(TotalStyle).AlignRight().Text(MissionTotal.ToString("C"));
-                        table.Cell().Element(TotalStyle).AlignRight().Text(NormalOfferingTotal.ToString("C"));
-                        if (ShowSchool) table.Cell().Element(TotalStyle).AlignRight().Text(SchoolTotal.ToString("C"));
-                        if (ShowLoan) table.Cell().Element(TotalStyle).AlignRight().Text(PrincipalTotal.ToString("C"));
+                        if (Category is "All" or "Sunday") table.Cell().Element(TotalStyle).AlignRight().Text(NormalOfferingTotal.ToString("C"));
+                        if (Category is "All" or "Wednesday") table.Cell().Element(TotalStyle).AlignRight().Text(MissionTotal.ToString("C"));
+                        if (ShowSchool && (Category is "All" or "School")) table.Cell().Element(TotalStyle).AlignRight().Text(SchoolTotal.ToString("C"));
+                        if (ShowLoan && (Category is "All" or "Loan")) table.Cell().Element(TotalStyle).AlignRight().Text(PrincipalTotal.ToString("C"));
+                        if (Category is "All" or "Special") table.Cell().Element(TotalStyle).AlignRight().Text(SpecialTotal.ToString("C"));
                         table.Cell().Element(TotalStyle).AlignRight().Text(AllOfferingsTotal.ToString("C"));
                     });
                 });
@@ -203,7 +218,12 @@ public class AnnualSummaryModel : PageModel
         using var workbook = new XLWorkbook();
 
         var worksheet = workbook.Worksheets.Add("Yearly Report");
-        int lastColumn = 4 + (ShowSchool ? 1 : 0) + (ShowLoan ? 1 : 0);
+        int lastColumn = 2;
+        if (Category is "All" or "Sunday") lastColumn++;
+        if (Category is "All" or "Wednesday") lastColumn++;
+        if (ShowSchool && (Category is "All" or "School")) lastColumn++;
+        if (ShowLoan && (Category is "All" or "Loan")) lastColumn++;
+        if (Category is "All" or "Special") lastColumn++;
 
         // Church branding
         if (Settings?.ShowBranding != false)
@@ -218,7 +238,7 @@ public class AnnualSummaryModel : PageModel
         }
 
         // Report heading
-        worksheet.Cell("A2").Value = "YEARLY OFFERING REPORT";
+        worksheet.Cell("A2").Value = $"YEARLY OFFERING REPORT - {CategoryDisplayName}";
         worksheet.Range(2, 1, 2, lastColumn).Merge();
 
         worksheet.Cell("A2").Style.Font.Bold = true;
@@ -235,10 +255,11 @@ public class AnnualSummaryModel : PageModel
 
         int columnNumber = 1;
         worksheet.Cell(4, columnNumber++).Value = "Month";
-        worksheet.Cell(4, columnNumber++).Value = "Missions";
-        worksheet.Cell(4, columnNumber++).Value = "Normal Offerings";
-        if (ShowSchool) worksheet.Cell(4, columnNumber++).Value = "School";
-        if (ShowLoan) worksheet.Cell(4, columnNumber++).Value = "Principal";
+        if (Category is "All" or "Sunday") worksheet.Cell(4, columnNumber++).Value = "Normal Offerings";
+        if (Category is "All" or "Wednesday") worksheet.Cell(4, columnNumber++).Value = "Missions";
+        if (ShowSchool && (Category is "All" or "School")) worksheet.Cell(4, columnNumber++).Value = "School";
+        if (ShowLoan && (Category is "All" or "Loan")) worksheet.Cell(4, columnNumber++).Value = "Principal";
+        if (Category is "All" or "Special") worksheet.Cell(4, columnNumber++).Value = "Special / Other";
         worksheet.Cell(4, columnNumber).Value = "Monthly Total";
 
         var header = worksheet.Range(4, 1, 4, lastColumn);
@@ -254,10 +275,11 @@ public class AnnualSummaryModel : PageModel
         {
             columnNumber = 1;
             worksheet.Cell(rowNumber, columnNumber++).Value = row.MonthName;
-            worksheet.Cell(rowNumber, columnNumber++).Value = row.Missions;
-            worksheet.Cell(rowNumber, columnNumber++).Value = row.NormalOfferings;
-            if (ShowSchool) worksheet.Cell(rowNumber, columnNumber++).Value = row.School;
-            if (ShowLoan) worksheet.Cell(rowNumber, columnNumber++).Value = row.Principal;
+            if (Category is "All" or "Sunday") worksheet.Cell(rowNumber, columnNumber++).Value = row.NormalOfferings;
+            if (Category is "All" or "Wednesday") worksheet.Cell(rowNumber, columnNumber++).Value = row.Missions;
+            if (ShowSchool && (Category is "All" or "School")) worksheet.Cell(rowNumber, columnNumber++).Value = row.School;
+            if (ShowLoan && (Category is "All" or "Loan")) worksheet.Cell(rowNumber, columnNumber++).Value = row.Principal;
+            if (Category is "All" or "Special") worksheet.Cell(rowNumber, columnNumber++).Value = row.Special;
             worksheet.Cell(rowNumber, columnNumber).Value = row.MonthlyTotal;
 
             rowNumber++;
@@ -265,10 +287,11 @@ public class AnnualSummaryModel : PageModel
 
         columnNumber = 1;
         worksheet.Cell(rowNumber, columnNumber++).Value = "YEARLY TOTAL";
-        worksheet.Cell(rowNumber, columnNumber++).Value = MissionTotal;
-        worksheet.Cell(rowNumber, columnNumber++).Value = NormalOfferingTotal;
-        if (ShowSchool) worksheet.Cell(rowNumber, columnNumber++).Value = SchoolTotal;
-        if (ShowLoan) worksheet.Cell(rowNumber, columnNumber++).Value = PrincipalTotal;
+        if (Category is "All" or "Sunday") worksheet.Cell(rowNumber, columnNumber++).Value = NormalOfferingTotal;
+        if (Category is "All" or "Wednesday") worksheet.Cell(rowNumber, columnNumber++).Value = MissionTotal;
+        if (ShowSchool && (Category is "All" or "School")) worksheet.Cell(rowNumber, columnNumber++).Value = SchoolTotal;
+        if (ShowLoan && (Category is "All" or "Loan")) worksheet.Cell(rowNumber, columnNumber++).Value = PrincipalTotal;
+        if (Category is "All" or "Special") worksheet.Cell(rowNumber, columnNumber++).Value = SpecialTotal;
         worksheet.Cell(rowNumber, columnNumber).Value = AllOfferingsTotal;
 
         var totals = worksheet.Range(rowNumber, 1, rowNumber, lastColumn);
@@ -324,7 +347,7 @@ public class AnnualSummaryModel : PageModel
 
         var supportedCategories = new[]
         {
-            "All", "Sunday", "Wednesday", "School", "Loan"
+            "All", "Sunday", "Wednesday", "School", "Loan", "Special"
         };
         if (!supportedCategories.Contains(Category, StringComparer.Ordinal))
         {
@@ -380,6 +403,10 @@ public class AnnualSummaryModel : PageModel
 
                     Principal = monthEntries
                         .Where(e => e.OfferingType == "Loan")
+                        .Sum(e => e.Amount),
+
+                    Special = monthEntries
+                        .Where(e => e.OfferingType == "Special")
                         .Sum(e => e.Amount)
                 };
             })
@@ -389,12 +416,14 @@ public class AnnualSummaryModel : PageModel
         NormalOfferingTotal = MonthlyRows.Sum(r => r.NormalOfferings);
         SchoolTotal = MonthlyRows.Sum(r => r.School);
         PrincipalTotal = MonthlyRows.Sum(r => r.Principal);
+        SpecialTotal = MonthlyRows.Sum(r => r.Special);
 
         AllOfferingsTotal =
             MissionTotal +
             NormalOfferingTotal +
             SchoolTotal +
-            PrincipalTotal;
+            PrincipalTotal +
+            SpecialTotal;
 
         return Page();
     }
@@ -407,7 +436,8 @@ public class MonthlySummaryRow
     public decimal NormalOfferings { get; set; }
     public decimal School { get; set; }
     public decimal Principal { get; set; }
+    public decimal Special { get; set; }
 
     public decimal MonthlyTotal =>
-        Missions + NormalOfferings + School + Principal;
+        Missions + NormalOfferings + School + Principal + Special;
 }

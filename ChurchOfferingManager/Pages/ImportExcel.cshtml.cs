@@ -11,6 +11,7 @@ namespace ChurchOfferingManager.Pages;
 
 public class ImportExcelModel : PageModel
 {
+    private static readonly object PreviewClaimLock = new();
     private readonly ApplicationDbContext _db;
     private readonly ExcelImportService _excelImportService;
     private readonly WordOfferingImportService _wordImportService;
@@ -44,7 +45,7 @@ public class ImportExcelModel : PageModel
     public int ImportYear { get; set; } = DateTime.Today.Year;
 
     [BindProperty]
-    public List<ExcelOfferingImportRow> ImportRows { get; set; } = new();
+    public string? ImportPreviewKey { get; set; }
 
     public List<ExcelOfferingImportRow> PreviewRows { get; set; } = new();
 
@@ -109,8 +110,8 @@ public class ImportExcelModel : PageModel
         var keys = existingEntries.Select(entry => GetImportDuplicateKey(entry.OfferingDate, entry.OfferingType)).ToHashSet();
         foreach (var row in PreviewRows)
         {
-            row.IsDuplicate = !keys.Add(GetImportDuplicateKey(row.OfferingDate, row.OfferingType));
-            row.WeekNumber = row.OfferingType is "Loan" or "School" ? null : CalculateWeekNumber(row.OfferingDate);
+            row.IsDuplicate = row.OfferingType != "Special" && !keys.Add(GetImportDuplicateKey(row.OfferingDate, row.OfferingType));
+            row.WeekNumber = row.OfferingType is "SundayMorning" or "SundayNight" or "Wednesday" ? CalculateWeekNumber(row.OfferingDate) : null;
             row.Status = row.IsDuplicate ? "Already exists or duplicated — will be skipped" : "Ready to import";
         }
         await MarkDisabledImportRowsAsync();
@@ -456,29 +457,31 @@ public class ImportExcelModel : PageModel
 
     public async Task<IActionResult> OnPostImportAsync()
     {
-        PreviewRows = ImportRows ?? new List<ExcelOfferingImportRow>();
-
-        if (!ModelState.IsValid)
+        List<ExcelOfferingImportRow>? importRows = null;
+        if (ModelState.IsValid && Guid.TryParseExact(ImportPreviewKey, "N", out _))
         {
-            PreviewRows.Clear();
-            ErrorMessage = "The import data could not be read. Please preview the file again.";
+            lock (PreviewClaimLock)
+            {
+                var cacheKey = $"ImportPreview:{ImportPreviewKey}";
+                if (_memoryCache.TryGetValue(cacheKey, out importRows))
+                    _memoryCache.Remove(cacheKey);
+            }
+        }
+
+        if (importRows == null || importRows.Count == 0)
+        {
+            ErrorMessage = "The import preview is invalid, expired, or already used. Please preview the file again.";
             return RedirectToSettings();
         }
 
-        if (ImportRows == null || ImportRows.Count == 0)
-        {
-            ErrorMessage = "There are no offering records to import.";
-            return RedirectToSettings();
-        }
-
-        if (ImportRows.Count > 500)
+        if (importRows.Count > 500)
         {
             ErrorMessage = "The import contains too many records.";
             return RedirectToSettings();
         }
 
         var settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
-        if (ImportRows.Any(row => (row.OfferingType == "Loan" && settings?.EnableLoanOffering == false) ||
+        if (importRows.Any(row => (row.OfferingType == "Loan" && settings?.EnableLoanOffering == false) ||
                                   (row.OfferingType == "School" && settings?.EnableSchoolOffering == false)))
         {
             PreviewRows.Clear();
@@ -497,7 +500,7 @@ public class ImportExcelModel : PageModel
         int importedCount = 0;
         int skippedCount = 0;
 
-        foreach (var row in ImportRows)
+        foreach (var row in importRows)
         {
             if (row.Amount <= 0 ||
                 row.OfferingDate.Year < 2000 ||
@@ -518,7 +521,9 @@ public class ImportExcelModel : PageModel
                 row.OfferingType == "Loan" ||
                 row.OfferingType == "School";
 
-            if (!isSunday && !isWednesday && !isMonthly)
+            bool isSpecial = row.OfferingType == "Special";
+
+            if (!isSunday && !isWednesday && !isMonthly && !isSpecial)
             {
                 skippedCount++;
                 continue;
@@ -553,7 +558,7 @@ public class ImportExcelModel : PageModel
                     : e.OfferingDate.Date == row.OfferingDate.Date;
             });
 
-            if (alreadyExists || !importedKeys.Add(duplicateKey))
+            if (!isSpecial && (alreadyExists || !importedKeys.Add(duplicateKey)))
             {
                 skippedCount++;
                 continue;
@@ -569,7 +574,7 @@ public class ImportExcelModel : PageModel
                 OfferingType = row.OfferingType,
                 WeekNumber = weekNumber,
                 Amount = row.Amount,
-                Notes = "Imported from external source"
+                Notes = row.Notes ?? "Imported from external source"
             });
 
             importedCount++;

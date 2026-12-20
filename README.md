@@ -6,9 +6,10 @@ A locally hosted Windows application for recording church offerings, reviewing h
 
 ### Offerings and dashboard
 
-- Record Sunday morning, Sunday night, Wednesday missions, loan/principal, and school offerings.
+- Record Sunday morning, Sunday night, Wednesday missions, loan/principal, school, and Special / Other offerings. Use notes to describe special offerings; multiple special offerings can be recorded on the same date.
+- Quickly add an offering for today from the dashboard, including optional notes for Special / Other. Use Enter Offering to choose another date or add notes to other types. Sunday and Wednesday entries require their matching service day.
 - Sunday offering entry defaults to morning before 2:00 PM and night from 2:00 PM based on the computer's local time; you can change the selection.
-- Prevent duplicate entries for the same service or monthly offering period.
+- Prevent duplicate entries for the same service or monthly loan/school period.
 - Browse and edit offering history, view dashboard totals, and review statistics and trends.
 
 ### Reports
@@ -30,19 +31,20 @@ A locally hosted Windows application for recording church offerings, reviewing h
 
 ## Importing offerings
 
-In **Settings > Data Management > Import Offerings**, download the CSV template and fill it in using a spreadsheet editor or text editor. Save it as UTF-8 CSV with the header `Date,OfferingType,Amount` and one offering per row, for example:
+In **Settings > Data Management > Import Offerings**, download the CSV template and fill it in using a spreadsheet editor or text editor. Save it as UTF-8 CSV with one offering per row, for example:
 
 ```csv
-Date,OfferingType,Amount
-2026-01-04,SundayMorning,125.50
-2026-01-07,Wednesday,40.00
-2026-01-01,Loan,200.00
+Date,OfferingType,Amount,Notes
+2026-01-04,SundayMorning,125.50,
+2026-01-07,Wednesday,40.00,
+2026-01-01,Special,200.00,Relief fund
 ```
 
-- Use dates in `YYYY-MM-DD` format, from 2000 through 2100. Sunday and Wednesday offerings must fall on the corresponding day; loan and school entries can use any date in the month.
-- Offering types are `SundayMorning`, `SundayNight`, `Wednesday`, `Loan`, and `School` (case-insensitive). Amounts must be positive, use a decimal point, and have at most two decimal places. Do not include currency symbols or thousands separators.
+- The `Notes` column is optional; existing three-column files with the header `Date,OfferingType,Amount` remain supported. Quote notes containing commas or line breaks.
+- Use dates in `YYYY-MM-DD` format, from 2000 through 2100. Sunday and Wednesday offerings must fall on the corresponding day; loan, school, and special entries can use any date.
+- Offering types are `SundayMorning`, `SundayNight`, `Wednesday`, `Loan`, `School`, and `Special` (case-insensitive). Amounts must be positive, use a decimal point, and have at most two decimal places. Do not include currency symbols or thousands separators.
 - Each CSV can contain up to 200 offerings and be at most 1 MB. Split larger imports into batches. An invalid row prevents the preview; correct it and upload the file again.
-- Review the preview before importing. Duplicate service entries on the same date, and duplicate loan or school entries in the same month, are skipped, including duplicates within the file. Entries are checked again at import time.
+- Review the preview before importing. Duplicate service entries on the same date, and duplicate loan or school entries in the same month, are skipped. Special entries are always imported, even on repeated imports, so check the preview carefully.
 
 ### Legacy Import (Specific Formats)
 

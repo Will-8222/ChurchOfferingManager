@@ -75,6 +75,7 @@
                         {
                             <option value="Loan" selected="@(Model.Category == "Loan")">Principal / Loan</option>
                         }
+                        <option value="Special" selected="@(Model.Category == "Special")">Special / Other</option>
                     </select>
                 </div>
             </form>
@@ -85,7 +86,7 @@
 
     <partial name="_ReportBranding" model="Model.Branding" />
     <h3 class="fw-bold mb-1">@Model.Year Yearly Report</h3>
-    <p class="text-muted mb-3">Category: @(Model.Category switch { "Sunday" => "Normal Offerings (Sunday)", "Wednesday" => "Missions (Wednesday)", "School" => "School", "Loan" => "Principal / Loan", _ => "All Categories" })</p>
+    <p class="text-muted mb-3">Category: @(Model.Category switch { "Sunday" => "Normal Offerings (Sunday)", "Wednesday" => "Missions (Wednesday)", "School" => "School", "Loan" => "Principal / Loan", "Special" => "Special / Other", _ => "All Categories" })</p>
 
     <div class="card shadow-sm border-0 mb-4">
         <div class="table-responsive">
@@ -109,6 +110,10 @@
                         @if (Model.ShowLoan && (Model.Category is "All" or "Loan"))
                         {
                             <th class="text-end">Principal</th>
+                        }
+                        @if (Model.Category is "All" or "Special")
+                        {
+                            <th class="text-end">Special / Other</th>
                         }
                         <th class="text-end">@(Model.Category == "All" ? "All Offerings" : "Filtered Total")</th>
                     </tr>
@@ -135,6 +140,10 @@
                             {
                                 <td class="text-end">@row.Principal.ToString("C")</td>
                             }
+                            @if (Model.Category is "All" or "Special")
+                            {
+                                <td class="text-end">@row.Special.ToString("C")</td>
+                            }
                             <td class="text-end fw-bold">@row.MonthlyTotal.ToString("C")</td>
                         </tr>
                     }
@@ -158,6 +167,10 @@
                         @if (Model.ShowLoan && (Model.Category is "All" or "Loan"))
                         {
                             <td class="text-end">@Model.PrincipalTotal.ToString("C")</td>
+                        }
+                        @if (Model.Category is "All" or "Special")
+                        {
+                            <td class="text-end">@Model.SpecialTotal.ToString("C")</td>
                         }
                         <td class="text-end">@Model.AllOfferingsTotal.ToString("C")</td>
                     </tr>
@@ -215,6 +228,19 @@
                 <div class="card-body">
                     <p class="text-muted mb-1">Principal</p>
                     <h4 class="fw-bold text-warning">@Model.PrincipalTotal.ToString("C")</h4>
+                </div>
+            </div>
+        </div>
+
+        }
+
+        @if (Model.Category is "All" or "Special")
+        {
+        <div class="col-md-6 col-xl">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Special / Other</p>
+                    <h4 class="fw-bold text-danger">@Model.SpecialTotal.ToString("C")</h4>
                 </div>
             </div>
         </div>

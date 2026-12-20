@@ -24,6 +24,7 @@ public class IndexModel : PageModel
     public decimal WednesdayTotal { get; set; }
     public decimal LoanTotal { get; set; }
     public decimal SchoolTotal { get; set; }
+    public decimal SpecialTotal { get; set; }
 
     // Church sign board
     public DateTime SignSundayDate { get; set; }
@@ -82,6 +83,10 @@ public class IndexModel : PageModel
 
         SchoolTotal = yearEntries
             .Where(e => e.OfferingType == "School")
+            .Sum(e => e.Amount);
+
+        SpecialTotal = yearEntries
+            .Where(e => e.OfferingType == "Special")
             .Sum(e => e.Amount);
 
         // Sign: Sunday offerings for the current/upcoming Sunday

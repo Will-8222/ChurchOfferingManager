@@ -7,7 +7,7 @@ public class OfferingEntry
     // Date the offering was collected
     public DateTime OfferingDate { get; set; }
 
-    // SundayMorning, SundayNight, Wednesday, Loan, or School
+    // SundayMorning, SundayNight, Wednesday, Loan, School, or Special
     public string OfferingType { get; set; } = string.Empty;
 
     // Automatically assigned for weekly services

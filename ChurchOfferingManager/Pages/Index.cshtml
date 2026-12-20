@@ -8,9 +8,22 @@
     var grandTotal = Model.SundayTotal
                    + Model.WednesdayTotal
                    + Model.LoanTotal
-                   + Model.SchoolTotal;
+                   + Model.SchoolTotal
+                   + Model.SpecialTotal;
 
-    var categoryWidth = 12 / (2 + (Model.EnableLoanOffering ? 1 : 0) + (Model.EnableSchoolOffering ? 1 : 0));
+    var categoryWidth = 12 / (3 + (Model.EnableLoanOffering ? 1 : 0) + (Model.EnableSchoolOffering ? 1 : 0));
+    var defaultType = DateTime.Today.DayOfWeek switch
+    {
+        DayOfWeek.Sunday => DateTime.Now.Hour < 14 ? "SundayMorning" : "SundayNight",
+        DayOfWeek.Wednesday => "Wednesday",
+        _ => ""
+    };
+    var quickType = TempData["QuickOfferingType"]?.ToString() ?? defaultType;
+    var quickAmount = TempData["QuickOfferingAmount"]?.ToString() ?? "";
+    var quickNotes = TempData["QuickOfferingNotes"]?.ToString() ?? "";
+    var quickErrors = TempData["QuickOfferingErrors"]?.ToString();
+    var quickSuccess = TempData["QuickOfferingSuccess"]?.ToString();
+    var existingId = TempData["QuickOfferingExistingId"] as int?;
 }
 
 <div class="container-fluid py-4">
@@ -45,6 +58,61 @@
             </p>
         </div>
     </div>
+
+    <section class="card border-0 shadow-sm mb-4" id="quick-offering">
+        <div class="card-body">
+            <h4 class="fw-bold mb-2">Quick Add Offering</h4>
+            <p class="text-muted small mb-2">Today: @DateTime.Today.ToString("MMMM d, yyyy") &middot; <a asp-page="/EnterOffering">Other dates or notes</a></p>
+            @if (!string.IsNullOrEmpty(quickSuccess))
+            {
+                <div class="alert alert-success" role="status">@quickSuccess</div>
+            }
+            @if (!string.IsNullOrEmpty(quickErrors))
+            {
+                <div class="alert alert-danger" role="alert">
+                    @quickErrors
+                    @if (existingId.HasValue)
+                    {
+                        <a asp-page="/EditOffering" asp-route-id="@existingId.Value" class="alert-link">Edit existing entry</a>
+                    }
+                </div>
+            }
+            <form method="post" asp-page="/EnterOffering" asp-page-handler="Quick" class="row g-2 align-items-end">
+                <div class="col-12 col-sm-5 col-lg-4">
+                    <label for="quickOfferingType" class="form-label">Offering Type</label>
+                    <select id="quickOfferingType" name="OfferingType" class="form-select" required>
+                        <option value="">-- Select Offering Type --</option>
+                        <option value="SundayMorning" selected="@(quickType == "SundayMorning")">Sunday Morning</option>
+                        <option value="SundayNight" selected="@(quickType == "SundayNight")">Sunday Night</option>
+                        <option value="Wednesday" selected="@(quickType == "Wednesday")">Wednesday Missions</option>
+                        <option value="Special" selected="@(quickType == "Special")">Special / Other</option>
+                        @if (Model.EnableLoanOffering)
+                        {
+                            <option value="Loan" selected="@(quickType == "Loan")">Loan / Principal</option>
+                        }
+                        @if (Model.EnableSchoolOffering)
+                        {
+                            <option value="School" selected="@(quickType == "School")">School Offering</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12 col-sm-4 col-lg-3">
+                    <label for="quickOfferingAmount" class="form-label">Amount</label>
+                    <div class="input-group">
+                        <span class="input-group-text">$</span>
+                        <input id="quickOfferingAmount" name="Amount" type="number" value="@quickAmount" min="0.01" step="0.01" class="form-control" placeholder="0.00" required />
+                    </div>
+                </div>
+                <div class="col-12 col-sm-5 col-lg-3" id="quickSpecialNotes">
+                    <label for="quickOfferingNotes" class="form-label">Notes (optional)</label>
+                    <input id="quickOfferingNotes" name="Notes" value="@quickNotes" class="form-control" placeholder="Describe this offering" />
+                </div>
+                <div class="col-12 col-sm-auto">
+                    <button type="submit" class="btn btn-primary">Add Offering</button>
+                </div>
+            </form>
+        </div>
+    </section>
 
     <!-- Church Sign Board -->
     <div class="card border-0 shadow-sm mb-4">
@@ -190,6 +258,15 @@
             </div>
         }
 
+        <div class="col-12 col-sm-6 col-xl-@categoryWidth">
+            <div class="card border-0 border-start border-secondary border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-2">Special / Other (Yearly)</p>
+                    <h3 class="fw-bold mb-2">@Model.SpecialTotal.ToString("C")</h3>
+                    <small class="text-muted">Other contributions</small>
+                </div>
+            </div>
+        </div>
     </div>
 
 
@@ -260,3 +337,15 @@
     </p>
 
 </div>
+
+@section Scripts {
+    <script>
+        const quickTypeSelect = document.getElementById("quickOfferingType");
+        const quickSpecialNotes = document.getElementById("quickSpecialNotes");
+        function updateQuickSpecialNotes() {
+            quickSpecialNotes.hidden = quickTypeSelect.value !== "Special";
+        }
+        quickTypeSelect.addEventListener("change", updateQuickSpecialNotes);
+        updateQuickSpecialNotes();
+    </script>
+}

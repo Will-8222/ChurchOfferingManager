@@ -8,6 +8,8 @@ public class ExcelOfferingImportRow
 
     public decimal Amount { get; set; }
 
+    public string? Notes { get; set; }
+
     public int? WeekNumber { get; set; }
 
     public bool IsDuplicate { get; set; }

@@ -92,6 +92,7 @@
                         {
                             <option value="School" selected="@(Model.Category == "School")">School Offering</option>
                         }
+                        <option value="Special" selected="@(Model.Category == "Special")">Special / Other</option>
                     </select>
                 </div>
 
@@ -101,7 +102,7 @@
 
     <partial name="_ReportBranding" model="Model.Branding" />
     <h3 class="fw-bold mb-1">@Model.MonthName</h3>
-    <p class="text-muted mb-3">Category: @(Model.Category == "All" ? "All Categories" : Model.Category switch { "SundayMorning" => "Sunday AM", "SundayNight" => "Sunday PM", "Wednesday" => "Wednesday", "Loan" => "Loan / Principal", _ => "School Offering" })</p>
+    <p class="text-muted mb-3">Category: @(Model.Category == "All" ? "All Categories" : Model.Category switch { "SundayMorning" => "Sunday AM", "SundayNight" => "Sunday PM", "Wednesday" => "Wednesday", "Loan" => "Loan / Principal", "School" => "School Offering", "Special" => "Special / Other", _ => Model.Category })</p>
 
     @if (Model.Category is "All" or "SundayMorning" or "SundayNight" or "Wednesday")
     {
@@ -207,6 +208,20 @@
                     <p class="text-muted mb-1">School Offering</p>
                     <h3 class="fw-bold text-primary">
                         @Model.SchoolTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+        }
+
+        @if (Model.Category is "All" or "Special")
+        {
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-body">
+                    <p class="text-muted mb-1">Special / Other</p>
+                    <h3 class="fw-bold text-secondary">
+                        @Model.SpecialTotal.ToString("C")
                     </h3>
                 </div>
             </div>

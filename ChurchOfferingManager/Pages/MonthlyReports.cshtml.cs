@@ -46,6 +46,7 @@ public class MonthlyReportsModel : PageModel
     public bool EnableSchoolOffering => Settings?.EnableSchoolOffering != false;
     private bool ShowLoan => EnableLoanOffering && (Category is "All" or "Loan");
     private bool ShowSchool => EnableSchoolOffering && (Category is "All" or "School");
+    private bool ShowSpecial => Category is "All" or "Special";
     private bool ShowWeekly => Category is "All" or "SundayMorning" or "SundayNight" or "Wednesday";
 
     public List<WeeklyOfferingRow> WeeklyRows { get; set; } = new();
@@ -56,6 +57,7 @@ public class MonthlyReportsModel : PageModel
     public decimal WednesdayTotal { get; set; }
     public decimal LoanTotal { get; set; }
     public decimal SchoolTotal { get; set; }
+    public decimal SpecialTotal { get; set; }
     public decimal MonthlyGrandTotal { get; set; }
 
     public async Task<IActionResult> OnGetAsync()
@@ -74,7 +76,7 @@ public class MonthlyReportsModel : PageModel
 
         var supportedCategories = new[]
         {
-            "All", "SundayMorning", "SundayNight", "Wednesday", "Loan", "School"
+            "All", "SundayMorning", "SundayNight", "Wednesday", "Loan", "School", "Special"
         };
         if (!supportedCategories.Contains(Category, StringComparer.Ordinal))
         {
@@ -142,8 +144,12 @@ public class MonthlyReportsModel : PageModel
             .Where(e => e.OfferingType == "School")
             .Sum(e => e.Amount);
 
+        SpecialTotal = entries
+            .Where(e => e.OfferingType == "Special")
+            .Sum(e => e.Amount);
+
         MonthlyGrandTotal =
-            SundayTotal + WednesdayTotal + LoanTotal + SchoolTotal;
+            SundayTotal + WednesdayTotal + LoanTotal + SchoolTotal + SpecialTotal;
 
         return Page();
     }
@@ -246,13 +252,15 @@ public class MonthlyReportsModel : PageModel
                         });
                     }
 
-                    if (ShowLoan || ShowSchool)
+                    if (ShowLoan || ShowSchool || ShowSpecial)
                     {
                         column.Item().PaddingTop(25).Text("Additional Offerings").FontSize(14).Bold();
                         if (ShowLoan)
                             column.Item().PaddingTop(8).Text($"Loan / Principal: {LoanTotal:C}");
                         if (ShowSchool)
                             column.Item().PaddingTop(8).Text($"School Offering: {SchoolTotal:C}");
+                        if (ShowSpecial)
+                            column.Item().PaddingTop(8).Text($"Special / Other: {SpecialTotal:C}");
                     }
 
                     column.Item()
@@ -337,7 +345,7 @@ public class MonthlyReportsModel : PageModel
             rowNumber += 2;
         }
 
-        if (ShowLoan || ShowSchool)
+        if (ShowLoan || ShowSchool || ShowSpecial)
         {
             worksheet.Cell(rowNumber, 1).Value = "Additional Offerings";
             worksheet.Cell(rowNumber, 1).Style.Font.Bold = true;
@@ -353,6 +361,13 @@ public class MonthlyReportsModel : PageModel
             {
                 worksheet.Cell(rowNumber, 1).Value = "School Offering";
                 worksheet.Cell(rowNumber, 2).Value = SchoolTotal;
+                worksheet.Cell(rowNumber, 2).Style.NumberFormat.Format = "$#,##0.00";
+                rowNumber++;
+            }
+            if (ShowSpecial)
+            {
+                worksheet.Cell(rowNumber, 1).Value = "Special / Other";
+                worksheet.Cell(rowNumber, 2).Value = SpecialTotal;
                 worksheet.Cell(rowNumber, 2).Style.NumberFormat.Format = "$#,##0.00";
                 rowNumber++;
             }

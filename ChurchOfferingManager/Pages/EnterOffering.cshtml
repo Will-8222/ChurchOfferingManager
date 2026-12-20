@@ -71,6 +71,7 @@
                                 <option value="SundayMorning">Sunday Morning</option>
                                 <option value="SundayNight">Sunday Night</option>
                                 <option value="Wednesday">Wednesday Missions</option>
+                                <option value="Special">Special / Other</option>
                                 @if (Model.Settings?.EnableLoanOffering != false)
                                 {
                                     <option value="Loan">Loan / Principal</option>
@@ -116,6 +117,7 @@
                             <textarea asp-for="Notes"
                                       class="form-control"
                                       rows="2"></textarea>
+                            <div class="form-text">Use notes to describe a Special / Other offering.</div>
                         </div>
 
                         <button type="submit"

@@ -61,6 +61,7 @@ public class SettingsModel : PageModel
     public AutoBackupSettings BackupSettings { get; set; } = new();
 
     public List<ExcelOfferingImportRow> ImportPreviewRows { get; set; } = new();
+    public string? ImportPreviewKey { get; set; }
     public string? ImportErrorMessage { get; set; }
     public string? ImportSuccessMessage { get; set; }
     public int ImportSelectedYear { get; set; } = DateTime.Now.Year;
@@ -97,7 +98,7 @@ public class SettingsModel : PageModel
                 out var previewRows))
         {
             ImportPreviewRows = previewRows ?? new List<ExcelOfferingImportRow>();
-            _memoryCache.Remove($"ImportPreview:{previewKey}");
+            ImportPreviewKey = previewKey;
         }
 
         ImportErrorMessage = TempData["ImportErrorMessage"]?.ToString();

@@ -38,6 +38,38 @@ public class EnterOfferingModel : PageModel
         Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
     }
 
+    public async Task<IActionResult> OnPostQuickAsync()
+    {
+        OfferingDate = DateTime.Today;
+        ModelState.Remove(nameof(OfferingDate));
+        if (OfferingType != "Special")
+        {
+            Notes = null;
+            ModelState.Remove(nameof(Notes));
+        }
+
+        var result = await OnPostAsync();
+        if (result is PageResult)
+        {
+            TempData["QuickOfferingErrors"] = string.Join(" ", ModelState.Values
+                .SelectMany(value => value.Errors)
+                .Select(error => string.IsNullOrWhiteSpace(error.ErrorMessage)
+                    ? "Please enter a valid value."
+                    : error.ErrorMessage));
+            TempData["QuickOfferingType"] = OfferingType;
+            TempData["QuickOfferingAmount"] = ModelState[nameof(Amount)]?.AttemptedValue;
+            TempData["QuickOfferingNotes"] = Notes;
+            TempData["QuickOfferingExistingId"] = ExistingEntryId;
+        }
+        else
+        {
+            TempData["QuickOfferingSuccess"] = TempData["SuccessMessage"];
+            TempData.Remove("SuccessMessage");
+        }
+
+        return Redirect("/#quick-offering");
+    }
+
     public async Task<IActionResult> OnPostAsync()
     {
         Settings = await _db.ChurchSettings.AsNoTracking().FirstOrDefaultAsync();
@@ -85,7 +117,7 @@ public class EnterOfferingModel : PageModel
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
 
-        if (IsSupportedOfferingType(OfferingType))
+        if (IsSupportedOfferingType(OfferingType) && OfferingType != "Special")
         {
             var existingEntry = await _db.OfferingEntries
     .FirstOrDefaultAsync(e =>
@@ -139,7 +171,7 @@ public class EnterOfferingModel : PageModel
 
     private static bool IsSupportedOfferingType(string offeringType) =>
         offeringType is "SundayMorning" or "SundayNight" or
-            "Wednesday" or "Loan" or "School";
+            "Wednesday" or "Loan" or "School" or "Special";
 
     private int CalculateWeekNumber(DateTime date)
     {

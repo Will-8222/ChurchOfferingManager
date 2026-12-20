@@ -243,7 +243,7 @@
             <section class="border rounded p-3 mb-4" id="import-old-offerings">
                 <h5 class="fw-semibold">Import Offerings</h5>
                 <h6>Standard CSV Import</h6>
-                <p class="text-muted">Download the template and add up to 200 offerings per file. Use UTF-8, dates in YYYY-MM-DD format, and positive amounts with a decimal point. Types: SundayMorning, SundayNight, Wednesday@(Model.EnableLoanOffering ? ", Loan" : "")@(Model.EnableSchoolOffering ? ", School" : ""). Sunday and Wednesday offerings must use the matching service day.</p>
+                <p class="text-muted">Download the template and add up to 200 offerings per file. Use UTF-8, dates in YYYY-MM-DD format, and positive amounts with a decimal point. Types: SundayMorning, SundayNight, Wednesday, Special (Special / Other)@(Model.EnableLoanOffering ? ", Loan" : "")@(Model.EnableSchoolOffering ? ", School" : ""). Sunday and Wednesday offerings must use the matching service day. The fourth column, Notes, is optional; three-column files remain supported. Quote notes containing commas or line breaks.</p>
                 <a asp-page="/ImportExcel" asp-page-handler="CsvTemplate" class="btn btn-outline-primary mb-3">Download CSV Template</a>
                 <form method="post" action="/ImportExcel?handler=PreviewCsv" enctype="multipart/form-data" class="mb-4">
                     @Html.AntiForgeryToken()
@@ -317,18 +317,19 @@
                 @if (Model.ImportPreviewRows.Count > 0)
                 {
                     <h6 class="fw-bold mt-4">Import Preview</h6>
-                    <p class="text-muted">Review entries before importing. Duplicate entries will be skipped.</p>
+                    <p class="text-muted">Review entries before importing. Duplicate entries will be skipped, except Special entries, which are always imported.</p>
                     <div class="table-responsive">
                         <table class="table table-striped align-middle">
-                            <thead><tr><th>Date</th><th>Offering Type</th><th>Amount</th><th>Week</th><th>Status</th></tr></thead>
+                            <thead><tr><th>Date</th><th>Offering Type</th><th>Amount</th><th>Notes</th><th>Week</th><th>Status</th></tr></thead>
                             <tbody>
                                 @foreach (var row in Model.ImportPreviewRows)
                                 {
                                     <tr>
                                         <td>@row.OfferingDate.ToString("MMM d, yyyy")</td>
-                                        <td>@row.OfferingType</td>
+                                        <td>@(row.OfferingType == "Special" ? "Special / Other" : row.OfferingType)</td>
                                         <td>@row.Amount.ToString("C")</td>
-                                        <td>@(row.WeekNumber?.ToString() ?? "Monthly")</td>
+                                        <td style="white-space: pre-wrap">@row.Notes</td>
+                                        <td>@(row.WeekNumber?.ToString() ?? (row.OfferingType == "Special" ? "—" : "Monthly"))</td>
                                         <td>@row.Status</td>
                                     </tr>
                                 }
@@ -338,16 +339,9 @@
                     <div><strong>Total entries found:</strong> @Model.ImportPreviewRows.Count</div>
                     <div><strong>Ready to import:</strong> @Model.ImportPreviewRows.Count(row => row.Status == "Ready to import")</div>
                     <div><strong>Duplicates skipped:</strong> @Model.ImportPreviewRows.Count(row => row.IsDuplicate)</div>
-                    <form method="post" action="/ImportExcel?handler=Import" onsubmit="return confirm('Import these offerings? Existing entries will be skipped.');">
+                    <form method="post" action="/ImportExcel?handler=Import" onsubmit="return confirm('Import these offerings? Duplicate entries other than Special will be skipped.');">
                         @Html.AntiForgeryToken()
-                        @for (int index = 0; index < Model.ImportPreviewRows.Count; index++)
-                        {
-                            var row = Model.ImportPreviewRows[index];
-                            <input type="hidden" name="ImportRows[@index].OfferingDate" value="@row.OfferingDate.ToString("O")" />
-                            <input type="hidden" name="ImportRows[@index].OfferingType" value="@row.OfferingType" />
-                            <input type="hidden" name="ImportRows[@index].Amount" value="@row.Amount.ToString(System.Globalization.CultureInfo.CurrentCulture)" />
-                            <input type="hidden" name="ImportRows[@index].WeekNumber" value="@row.WeekNumber" />
-                        }
+                        <input type="hidden" name="ImportPreviewKey" value="@Model.ImportPreviewKey" />
                         <button type="submit" class="btn btn-success mt-3" disabled="@(Model.ImportPreviewRows.Any(row => row.Status?.StartsWith("Disabled in Settings") == true))">Import Offerings</button>
                     </form>
                 }

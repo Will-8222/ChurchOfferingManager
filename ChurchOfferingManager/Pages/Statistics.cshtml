@@ -5,7 +5,7 @@
     ViewData["Title"] = "Statistics";
 
     var grandTotal = Model.GrandTotal;
-    var categoryWidth = 12 / (2 + (Model.EnableLoanOffering ? 1 : 0) + (Model.EnableSchoolOffering ? 1 : 0));
+    var categoryWidth = 12 / (3 + (Model.EnableLoanOffering ? 1 : 0) + (Model.EnableSchoolOffering ? 1 : 0));
 }
 
 <div class="container-fluid py-4">
@@ -79,6 +79,17 @@
             </div>
         </div>
 
+        <div class="col-12 col-sm-6 col-xl-@categoryWidth">
+            <div class="card border-0 border-start border-secondary border-4 shadow-sm h-100">
+                <div class="card-body p-4">
+                    <p class="text-muted mb-1">Special / Other</p>
+                    <h3 class="fw-bold text-secondary mb-0">
+                        @Model.SpecialTotal.ToString("C")
+                    </h3>
+                </div>
+            </div>
+        </div>
+
         @if (Model.EnableLoanOffering)
         {
             <div class="col-12 col-sm-6 col-xl-@categoryWidth">
@@ -124,6 +135,7 @@
                             <th>Month</th>
                             <th class="text-end">Sunday</th>
                             <th class="text-end">Wednesday</th>
+                            <th class="text-end">Special / Other</th>
                             @if (Model.EnableLoanOffering)
                             {
                                 <th class="text-end">Loan</th>
@@ -142,6 +154,7 @@
                                 <td class="fw-semibold">@month.Month</td>
                                 <td class="text-end">@month.Sunday.ToString("C")</td>
                                 <td class="text-end">@month.Wednesday.ToString("C")</td>
+                                <td class="text-end">@month.Special.ToString("C")</td>
                                 @if (Model.EnableLoanOffering)
                                 {
                                     <td class="text-end">@month.Loan.ToString("C")</td>
@@ -159,6 +172,7 @@
                             <td>Year Total</td>
                             <td class="text-end">@Model.SundayTotal.ToString("C")</td>
                             <td class="text-end">@Model.WednesdayTotal.ToString("C")</td>
+                            <td class="text-end">@Model.SpecialTotal.ToString("C")</td>
                             @if (Model.EnableLoanOffering)
                             {
                                 <td class="text-end">@Model.LoanTotal.ToString("C")</td>
@@ -213,6 +227,7 @@
                                             "SundayMorning" => "Sunday Morning",
                                             "SundayNight" => "Sunday Night",
                                             "Wednesday" => "Wednesday Missions",
+                                            "Special" => "Special / Other",
                                             "Loan" => "Loan / Principal",
                                             "School" => "School Offering",
                                             _ => entry.OfferingType
